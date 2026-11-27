@@ -34,6 +34,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .btn.primary{background:var(--accent);color:#fff}
 
 /* ---------- Leser ---------- */
+#bar .icon.txt{font:600 16px system-ui,sans-serif;color:var(--accent);width:auto;padding:0 8px}
 #bar{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:4px;
   padding:0 8px;padding-top:env(safe-area-inset-top);font-family:system-ui,sans-serif;font-size:14px;
   color:var(--muted);background:var(--bg);z-index:10;transition:transform .25s}
@@ -106,6 +107,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <div id="bar">
   <button class="icon" id="tocBtn" aria-label="Inhaltsverzeichnis"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h11"/></svg></button>
   <div class="ct" id="chTitle"></div>
+  <button class="icon txt" id="fsDown2" aria-label="Schrift kleiner">A−</button>
+  <button class="icon txt" id="fsUp2" aria-label="Schrift größer">A+</button>
   <button class="icon" id="setBtn" aria-label="Darstellung"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.3 14h7.4"/><path d="M17 19l2.5-6.5h.5L22.5 19M18 17h4"/></svg></button>
 </div>
 
@@ -194,8 +197,11 @@ function prev(){ if(page > 0) show(page-1); else if(state.ch > 0) render(state.c
 $("#tapR").onclick = next; $("#tapL").onclick = prev;
 $("#tapM").onclick = () => $("#bar").style.transform = $("#bar").style.transform ? "" : "translateY(-100%)";
 document.addEventListener("keydown", e=>{
-  if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){ e.preventDefault(); next(); }
-  if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); prev(); }
+  const NEXT=["ArrowRight","ArrowDown"," ","PageDown","AudioVolumeDown","VolumeDown","MediaTrackNext","Enter"];
+  const PREV=["ArrowLeft","ArrowUp","PageUp","AudioVolumeUp","VolumeUp","MediaTrackPrevious","Backspace"];
+  if(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if(NEXT.includes(e.key)){ e.preventDefault(); next(); }
+  else if(PREV.includes(e.key)){ e.preventDefault(); prev(); }
   if(e.key==="Escape") closeAll();
 });
 let tx=null, ty=null;
@@ -221,7 +227,7 @@ $("#scrim").onclick=closeAll;
 function relayout(){ const f=state.frac; layout(); show(Math.round(f*(pages-1))); }
 function setFs(d){ const cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs"));
   state.fs=Math.max(14,Math.min(34,cur+d)); applyPrefs(); relayout(); }
-$("#fsUp").onclick=()=>setFs(2); $("#fsDown").onclick=()=>setFs(-2);
+$("#fsUp").onclick=$("#fsUp2").onclick=()=>setFs(2); $("#fsDown").onclick=$("#fsDown2").onclick=()=>setFs(-2);
 document.querySelectorAll("[data-font]").forEach(b=>b.onclick=()=>{ state.font=b.dataset.font; applyPrefs(); relayout(); });
 document.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{ state.theme=b.dataset.theme; applyPrefs(); save(); });
 let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(relayout,120); });
