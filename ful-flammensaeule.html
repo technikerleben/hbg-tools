@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Felix und Lina – Die Flammensäule</title>
+<style>
+:root{
+  --bg:#fbf8f1; --paper:#fbf8f1; --ink:#1d232b; --muted:#6c6a63; --line:#e3ddcf;
+  --accent:#b4462a; --chrome:#f3eee2; --shadow:rgba(30,25,10,.12);
+  --fs:20px; --font:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"DejaVu Serif",serif;
+}
+:root[data-theme="sepia"]{--bg:#f1e6cf;--paper:#f1e6cf;--ink:#3b2f20;--muted:#7d6a52;--line:#dccdae;--chrome:#e8dbbf}
+:root[data-theme="dark"]{--bg:#16181c;--paper:#16181c;--ink:#d9d6cf;--muted:#8b8a85;--line:#2b2e34;--chrome:#1e2126;--shadow:rgba(0,0,0,.5)}
+:root[data-font="sans"]{--font:system-ui,-apple-system,"Segoe UI",Roboto,"DejaVu Sans",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  -webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{font-family:var(--font)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---------- Titelseite ---------- */
+#cover{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:32px 24px;background:var(--bg);z-index:30;transition:opacity .35s}
+#cover.hidden{opacity:0;pointer-events:none}
+#cover .series{font-size:clamp(34px,8vw,58px);font-weight:700;letter-spacing:.01em;margin:0}
+#cover .rule{width:180px;height:2px;background:var(--accent);margin:22px auto;position:relative}
+#cover .rule::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;border-radius:50%;
+  background:var(--accent);transform:translate(-50%,-50%)}
+#cover .sub{font-size:clamp(24px,5.5vw,38px);color:var(--accent);margin:0 0 10px}
+#cover .note{font-family:system-ui,sans-serif;font-size:14px;color:var(--muted);margin-bottom:36px}
+.btn{font-family:system-ui,sans-serif;font-size:16px;padding:12px 26px;border-radius:999px;
+  border:1.5px solid var(--accent);color:var(--accent);margin:6px;min-width:200px}
+.btn.primary{background:var(--accent);color:#fff}
+
+/* ---------- Leser ---------- */
+#bar{position:fixed;left:0;right:0;top:0;height:48px;display:flex;align-items:center;gap:4px;
+  padding:0 8px;padding-top:env(safe-area-inset-top);font-family:system-ui,sans-serif;font-size:14px;
+  color:var(--muted);background:var(--bg);z-index:10;transition:transform .25s}
+#bar .ct{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.icon{width:40px;height:40px;border-radius:10px;display:grid;place-items:center}
+.icon:hover{background:var(--chrome)}
+.icon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+#foot{position:fixed;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;padding-bottom:env(safe-area-inset-bottom);font-family:system-ui,sans-serif;font-size:12.5px;color:var(--muted);z-index:10}
+#prog{position:fixed;left:0;bottom:0;height:3px;background:var(--accent);z-index:11;transition:width .3s}
+
+#viewport{position:fixed;top:56px;bottom:48px;left:0;right:0;overflow:hidden}
+#content{height:100%;font-size:var(--fs);line-height:1.62;hyphens:auto;-webkit-hyphens:auto;
+  text-align:justify;orphans:2;widows:2}
+#content p{margin:0 0 .55em}
+#content .kap{font-family:system-ui,sans-serif;font-size:.68em;letter-spacing:.14em;color:var(--accent);
+  margin:0 0 .35em;text-transform:uppercase;text-align:left}
+#content h2{font-size:1.6em;line-height:1.2;margin:0 0 1.1em;text-align:left;font-weight:700;color:var(--ink);
+  break-after:avoid}
+#content .doc{font-family:system-ui,sans-serif;font-weight:700;font-size:.86em;color:var(--accent);
+  text-align:left;margin:.7em 1.2em 1em;padding-left:.8em;border-left:3px solid var(--accent);hyphens:none;
+  break-inside:avoid}
+#content .sep{text-align:center;color:var(--accent);text-indent:0;margin:1em 0;opacity:.8}
+#content .ende{text-align:center;color:var(--accent);font-weight:700;letter-spacing:.2em;
+  text-transform:uppercase;margin-top:2em}
+#content .next{font-family:system-ui,sans-serif;text-align:center;margin-top:2.2em;break-inside:avoid}
+
+#tapL,#tapR,#tapM{position:fixed;top:56px;bottom:48px;z-index:5}
+#tapL{left:0;width:30%} #tapR{right:0;width:30%} #tapM{left:30%;right:30%}
+
+/* ---------- Panels ---------- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+#toc{position:fixed;top:0;bottom:0;left:0;width:min(360px,88vw);background:var(--chrome);z-index:21;
+  transform:translateX(-102%);transition:transform .28s;display:flex;flex-direction:column;
+  box-shadow:4px 0 24px var(--shadow);font-family:system-ui,sans-serif}
+#toc.open{transform:none}
+#toc h3{margin:0;padding:22px 22px 12px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#toc ol{list-style:none;margin:0;padding:0 10px 24px;overflow:auto}
+#toc li button{width:100%;text-align:left;padding:11px 12px;border-radius:10px;display:flex;gap:12px;font-size:15.5px;line-height:1.3}
+#toc li button:hover{background:var(--bg)}
+#toc li button .n{color:var(--accent);font-variant-numeric:tabular-nums;min-width:1.4em;text-align:right}
+#toc li.cur button{background:var(--bg);font-weight:600}
+#set{position:fixed;left:50%;top:60px;width:min(340px,92vw);transform:translate(-50%,-12px);opacity:0;pointer-events:none;
+  background:var(--chrome);border:1px solid var(--line);border-radius:16px;padding:18px;z-index:21;
+  box-shadow:0 12px 40px var(--shadow);font-family:system-ui,sans-serif;font-size:14px;transition:all .22s}
+#set.open{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#set .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+#set .lbl{color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:1}
+.seg button{flex:1;padding:9px 6px}
+.seg button.on{background:var(--accent);color:#fff}
+#fsv{min-width:3em;text-align:center;font-variant-numeric:tabular-nums}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}
+.sw.on{outline:2.5px solid var(--accent);outline-offset:2px}
+@media (max-width:600px){ :root{--fs:18px} #foot{padding:0 14px} }
+</style>
+</head>
+<body>
+
+<div id="cover">
+  <p class="series">Felix und Lina</p>
+  <div class="rule"></div>
+  <p class="sub">Die Flammensäule</p>
+  <p class="note">Kapitel 1 und 2 von 4 · Fortsetzung folgt</p>
+  <button class="btn primary" id="startBtn">Lesen beginnen</button>
+  <button class="btn" id="contBtn" hidden>Weiterlesen</button>
+</div>
+
+<div id="bar">
+  <button class="icon" id="tocBtn" aria-label="Inhaltsverzeichnis"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h11"/></svg></button>
+  <div class="ct" id="chTitle"></div>
+  <button class="icon" id="setBtn" aria-label="Darstellung"><svg viewBox="0 0 24 24"><path d="M4 19 9.5 5h1L16 19M6.3 14h7.4"/><path d="M17 19l2.5-6.5h.5L22.5 19M18 17h4"/></svg></button>
+</div>
+
+<div id="viewport"><div id="content"></div></div>
+<div id="tapL"></div><div id="tapM"></div><div id="tapR"></div>
+<div id="foot"><span id="pg"></span><span id="pct"></span></div>
+<div id="prog"></div>
+
+<div class="scrim" id="scrim"></div>
+<nav id="toc"><h3>Inhalt</h3><ol id="tocList"></ol></nav>
+<div id="set">
+  <div class="lbl">Schriftgröße</div>
+  <div class="row"><div class="seg"><button id="fsDown">A−</button></div><span id="fsv"></span><div class="seg"><button id="fsUp">A+</button></div></div>
+  <div class="lbl">Schrift</div>
+  <div class="row"><div class="seg"><button data-font="serif">Serif</button><button data-font="sans">Sans</button></div></div>
+  <div class="lbl">Hintergrund</div>
+  <div class="row" style="justify-content:flex-start;gap:14px">
+    <button class="sw" data-theme="light" style="background:#fbf8f1" aria-label="Hell"></button>
+    <button class="sw" data-theme="sepia" style="background:#f1e6cf" aria-label="Sepia"></button>
+    <button class="sw" data-theme="dark" style="background:#16181c" aria-label="Dunkel"></button>
+  </div>
+</div>
+
+<script>
+const CH = [{"num": "1", "title": "Zwei Punkte am Himmel", "html": "<p>Drei Tage nach dem Parcours schuhute Noctuh im Ausguck.<\/p>\n<p>Es war kein lautes Schuhuen. Nicht das dreimalige kurze, das hieß: Da unten ist etwas. Sondern ein langes, leises, fast fröhliches. Felix hatte es noch nie gehört.<\/p>\n<p>„Was meint es?“, fragte er.<\/p>\n<p>Friedel nahm das Fernglas und schaute nach hinten. Nicht nach unten, nicht nach vorne. Nach hinten, dahin, wo die Oliviana herkam.<\/p>\n<p>Dann lächelte er.<\/p>\n<p>„Schaut selbst.“<\/p>\n<p>Felix kletterte die Leiter zum Ausguck hoch, Lina dicht hinter ihm. Oben drückte Friedel ihnen das Fernglas in die Hand. Felix schaute hindurch.<\/p>\n<p>Erst sah er nur Himmel. Blau und weit und ein paar Wolken. Dann sah er zwei Punkte. Ein roter, der hin und her flitzte, mal vor, mal zurück, mal hoch, mal runter. Und ein blauer, der ganz ruhig geradeaus flog, mitten durch eine Wolke hindurch und auf der anderen Seite wieder heraus.<\/p>\n<p>„Fiaro!“, rief Felix. „Und Altaria! Die fliegen hinter uns her!“<\/p>\n<p>Lina nahm ihm das Fernglas aus der Hand. Sie schaute lange. Dann gab sie es zurück und sagte nichts. Aber Felix sah, dass sie lächelte.<\/p>\n<p class=\"sep\">✦<\/p>\n<p>Fiaro und Altaria landeten nicht auf der Oliviana. Sie flogen nur hinterher. Den ganzen Tag.<\/p>\n<p>Fiaro flog Kreise um das Schiff. Es schoss an den Fenstern vorbei, so schnell, dass Murdock in der Küche vor Schreck einen Topf fallen ließ. Es flog dicht über das Deck, dicht über die Köpfe der Kinder, und Rorys Mütze flog davon. Einmal flog es sogar unter dem Schiff hindurch und auf der anderen Seite wieder hoch.<\/p>\n<p>„Bzzt“, machte Rotom. „Das ist kein Unfall. Bzzt. Das macht es mit Absicht.“<\/p>\n<p>„Es gibt an“, sagte Dot und filmte.<\/p>\n<p>Felix' Glurak stand an der Reling und schaute zu. Jedes Mal, wenn Fiaro einen besonders verrückten Looping flog, schnaubte es eine kleine Rauchwolke. Felix war sich nicht sicher, ob das stolz hieß oder genervt. Wahrscheinlich beides.<\/p>\n<p>Altaria gab nicht an. Altaria flog einfach. Mal ein Stück links von der Oliviana, mal ein Stück rechts. Nie zu nah. Aber auch nie weit weg.<\/p>\n<p>Am Abend wurde es kalt.<\/p>\n<p>Die Oliviana flog über einen hohen Bergkamm, und der Wind kam von den Gipfeln herunter, wo noch Schnee lag. Murdock kochte heißen Kakao. Mollie verteilte Decken. Und Friedel teilte die Nachtwachen ein.<\/p>\n<p>„Lina“, sagte er. „Du hast die erste Wache. Mit Noctuh. Bis Mitternacht.“<\/p>\n<p>Lina nickte. Sie hatte schon zweimal Nachtwache gehabt, und sie mochte es. Oben im Ausguck war es ganz still. Man hörte nur den Wind und manchmal das leise Surren von Wagong in seinem Laufrad unten im Maschinenraum.<\/p>\n<p>Sie kletterte hoch, mit einer Decke um die Schultern und einer Tasse Kakao in der Hand. Noctuh rückte ein Stück zur Seite, damit sie Platz hatte.<\/p>\n<p>Die Sterne kamen heraus. Erst einer, dann zehn, dann so viele, dass Lina aufhörte zu zählen. Unten auf dem Deck gingen die Lampen aus, eine nach der anderen.<\/p>\n<p>Der Wind wurde stärker. Er pfiff durch die Seile und zerrte an Linas Decke. Der Kakao war längst leer. Lina zog die Knie an und die Decke fester. Aber es half nicht viel. Ihre Finger wurden kalt, dann ihre Nase, dann ihre Ohren.<\/p>\n<p>Noctuh plusterte sich auf. Aber Noctuh war klein.<\/p>\n<p>Da hörte Lina etwas. Ein leises Rauschen. Wie Wind, aber weicher.<\/p>\n<p>Altaria landete neben ihr. Ganz leise, auf dem Rand des Ausgucks. Es schaute Lina an mit seinen ruhigen, dunklen Augen. Dann breitete es einen Flügel aus.<\/p>\n<p>Er war groß und weiß und sah aus wie eine Wolke. Altaria legte ihn um Lina, ganz vorsichtig, so wie man eine Decke um jemanden legt, der schon schläft.<\/p>\n<p>Es war warm unter dem Flügel. Viel wärmer als unter Mollies Decke. Und weich. So weich, dass Lina fast lachen musste.<\/p>\n<p>„Danke“, flüsterte sie.<\/p>\n<p>Altaria summte. Ein ganz leiser, tiefer Ton. Nicht das helle Lied vom Parcours. Etwas anderes. Etwas, das klang wie: Schon gut.<\/p>\n<p>Lina blieb sitzen. Sie sagte nichts mehr. Altaria sagte auch nichts mehr. Sie schauten zusammen in die Sterne, und Noctuh drehte ab und zu den Kopf und schaute in die Nacht, und unter ihnen zog der Bergkamm vorbei, schwarz und still.<\/p>\n<p>Um Mitternacht kam Felix die Leiter hoch, für die nächste Wache. Er blieb auf der obersten Sprosse stehen und machte große Augen.<\/p>\n<p>„Ist das …“<\/p>\n<p>„Psst“, sagte Lina. „Es ist warm.“<\/p>\n<p>Felix grinste. Er kletterte wieder runter und holte Rory. Rory sollte eigentlich die Wache nach Lina machen. Aber Rory schaute hoch, sah Lina unter dem Wolkenflügel und sagte nur: „Ich mach die nächste Wache von unten.“<\/p>\n<p>Lina blieb oben. Die ganze Nacht.<\/p>\n<p class=\"sep\">✦<\/p>\n<p>Am Morgen weckte die Sonne sie.<\/p>\n<p>Lina blinzelte. Sie war eingeschlafen, irgendwann, unter dem Flügel. Altaria war immer noch da. Es hatte sich nicht bewegt. Noctuh schlief, mit dem Kopf unter dem Flügel, wie alle Noctuh am Morgen.<\/p>\n<p>Lina setzte sich auf. Altaria zog den Flügel zurück und schüttelte sich, und ein paar weiße Flusen flogen in die Morgenluft.<\/p>\n<p>Dann schaute es Lina an. Es wartete.<\/p>\n<p>Lina wusste, worauf. Sie wusste es schon seit gestern Abend. Vielleicht sogar seit dem Parcours, als Dot gefragt hatte, warum Friedels Glurak nichts macht, und sie geantwortet hatte: Es wartet.<\/p>\n<p>Altaria hatte auch gewartet. Drei Tage lang, hinter der Oliviana. Bis jemand Zeit hatte. Bis jemand still genug war.<\/p>\n<p>Lina nahm einen leeren Ball vom Gürtel. Sie legte ihn auf ihre flache, offene Hand.<\/p>\n<p>„Du musst nicht“, sagte sie. „Du kannst auch frei bleiben. Mit Fiaro. Ihr könnt fliegen, wohin ihr wollt. Jetzt könnt ihr das wieder.“<\/p>\n<p>Altaria schaute den Ball an. Dann streckte es den Flügel aus und nahm ihn. Einfach so. Der Ball lag in der weißen Watte, und dann zog Altaria den Flügel an seinen Körper.<\/p>\n<p>Der Ball war weg.<\/p>\n<p>Lina blinzelte. „Äh“, sagte sie.<\/p>\n<p>Altaria saß da und schaute sie an. Ganz ruhig. Von dem Ball war nichts mehr zu sehen. Er war irgendwo in der Wolke verschwunden.<\/p>\n<p>„Felix?“, rief Lina nach unten. „Kannst du mal kommen?“<\/p>\n<p>Felix kam. Dann kam Rory. Dann kam Dot, mit dem Handy. Dann kam Liko mit Pagogo. Der Ausguck war viel zu klein für so viele Leute, also standen die meisten auf der Leiter, einer über dem anderen.<\/p>\n<p>„Es hat den Ball genommen“, erklärte Lina. „Und jetzt ist er weg. Da drin.“<\/p>\n<p>„Bzzt“, machte Rotom. „Altaria-Flügel sind sehr dicht. Bzzt. Man hat schon kleine Pokémon gefunden, die tagelang darin geschlafen haben.“<\/p>\n<p>Liko musste kichern. Rory auch.<\/p>\n<p>Lina streckte vorsichtig die Hand aus. Altaria hob den Flügel ein kleines Stück. Lina tastete in der Watte herum. Weich. Warm. Kein Ball.<\/p>\n<p>Sie tastete auf der anderen Seite. Auch kein Ball.<\/p>\n<p>„Vielleicht ist er runtergefallen“, sagte Felix und schaute über den Rand des Ausgucks nach unten.<\/p>\n<p>Da hörte man ein Geräusch. Ganz leise. Gedämpft. Von irgendwo tief in der Wolkenwatte.<\/p>\n<p>*Klick.*<\/p>\n<p>Alle hielten still.<\/p>\n<p>Dann gab es ein rotes Leuchten, mitten in der Wolkenwatte. Es leuchtete durch die weißen Federn hindurch, wie eine Lampe hinter einem Vorhang.<\/p>\n<p>Und Altaria war weg.<\/p>\n<p>Dort, wo es eben noch gesessen hatte, war nur noch Luft. Und ein paar weiße Flusen, die langsam herunterschwebten. Und mittendrin fiel etwas Rundes in Linas Schoß.<\/p>\n<p>Der Ball. Geschlossen.<\/p>\n<p>Er wackelte nicht. Altaria hatte nicht gekämpft. Es hatte sich den Ball selbst geholt, ihn ganz tief in seine Federn gesteckt und dort auf den Knopf gedrückt. Ganz für sich. Ohne dass jemand zuschaute.<\/p>\n<p>„Du wolltest das allein machen“, sagte Lina leise. „Ohne Publikum.“<\/p>\n<p>Sie lächelte und drückte auf den Knopf. Sie ließ Altaria sofort wieder heraus, so wie immer. Es erschien neben ihr im Ausguck, schüttelte sich, und wieder flogen weiße Flusen in die Morgenluft. Dann summte es den tiefen, leisen Ton von heute Nacht.<\/p>\n<p>Schon gut.<\/p>\n<p>Auf der Leiter jubelten alle. Rory pfiff. Dot hielt das Handy so weit hoch, dass sie fast heruntergefallen wäre.<\/p>\n<p>Und draußen vor dem Schiff flog Fiaro einen besonders lauten, besonders schnellen, besonders verrückten Looping.<\/p>\n<p>„Ich glaube“, sagte Felix, „da ist jemand eifersüchtig.“<\/p>"}, {"num": "2", "title": "Das Wettrennen", "html": "<p>Fiaro war nicht eifersüchtig. Fiaro war ungeduldig.<\/p>\n<p>Das merkte Felix schon beim Frühstück. Fiaro landete auf der Reling, direkt neben dem Tisch, an dem die Kinder saßen. Es schaute Felix an. Dann schaute es Felix' Gürtel an, an dem Gluraks Ball hing. Dann schaute es wieder Felix an. Dann flog es los, einen Kreis um das ganze Schiff, und landete wieder auf derselben Stelle.<\/p>\n<p>Es schaute Felix an. Es schaute den Gürtel an.<\/p>\n<p>„Ich glaube, es will was“, sagte Rory mit vollem Mund.<\/p>\n<p>„Es will Glurak“, sagte Lina. Altaria saß neben ihr auf dem Deck und hatte sich wie eine dicke Wolke zusammengekuschelt.<\/p>\n<p>Felix ließ Glurak heraus. Fiaro schoss sofort hoch, so schnell, dass die Pfannkuchen auf dem Tisch wackelten. Es flog einen Kreis über Gluraks Kopf. Dann flog es ein Stück weg, über die Reling hinaus, und blieb dort in der Luft stehen. Es schlug mit den Flügeln und schaute zurück.<\/p>\n<p>Glurak legte den Kopf schief.<\/p>\n<p>„Bzzt“, sagte Rotom. „Ich glaube, das ist eine Herausforderung. Bzzt. Ein Wettflug.“<\/p>\n<p>Friedel lachte. Er zeigte nach vorne, wo die Berge enger wurden und eine tiefe Schlucht zwischen zwei Felswänden lag. Unten rauschte ein Fluss.<\/p>\n<p>„Da vorne ist die Adlerschlucht“, sagte er. „Lang und eng und voller Felsen. Wer da als Erster durch ist, hat gewonnen.“<\/p>\n<p>Felix schaute Glurak an. Glurak schaute Fiaro an. Und dann grinste Glurak. Felix kannte dieses Grinsen. Er hatte es lange nicht mehr gesehen.<\/p>\n<p>„Okay“, sagte Felix. „Ein Rennen.“<\/p>\n<p class=\"sep\">✦<\/p>\n<p>Friedel landete die Oliviana am Eingang der Schlucht, auf einem flachen Felsen. Ganz hinten, am anderen Ende, sah man einen einzelnen, hohen Steinturm. Das war das Ziel.<\/p>\n<p>Orla stellte sich an den Rand, wie beim Doppelkampf, und hob die Hand. Dot kletterte auf einen Felsen, weil man von dort am besten filmen konnte. Liko und Rory und Lina standen daneben. Galar-Lavados saß auf der Oliviana und schaute neugierig herunter.<\/p>\n<p>Glurak und Fiaro stellten sich nebeneinander. Fiaro war viel kleiner. Aber es zappelte vor Ungeduld.<\/p>\n<p>„Wir zählen“, sagte Felix. „Eins. Zwei. Drei.“<\/p>\n<p>Orla ließ die Hand fallen. „Los!“<\/p>\n<p>Fiaro war weg.<\/p>\n<p>So schnell, dass Felix nur einen roten Strich sah. Es schoss in die Schlucht hinein, dicht über dem Fluss, und das Wasser spritzte hinter ihm hoch.<\/p>\n<p>Glurak flog los, schwer und kräftig. Es war langsamer am Anfang. Viel langsamer. Aber es flog gerade und ruhig, und es kannte Schluchten. Felix und Glurak waren schon durch so viele Schluchten geflogen.<\/p>\n<p>„Bzzt!“, rief Rotom, das hinterhergeflogen war, um zu filmen. „Fiaro hat einen großen Vorsprung! Bzzt!“<\/p>\n<p>In der Schlucht standen Felsen. Große, spitze, mitten im Weg. Fiaro flog um sie herum, zack, zack, zack, so schnell, dass es fast gegen die Wand flog. Einmal streifte es einen Felsen mit dem Flügel und trudelte. Aber es fing sich wieder.<\/p>\n<p>Glurak flog nicht um die Felsen herum. Es flog darüber. Höher, ruhiger, mit weniger Kurven.<\/p>\n<p>Langsam holte es auf.<\/p>\n<p>Felix stand auf dem Felsen und konnte nicht mehr stillstehen. Lina hielt ihn am Ärmel fest, damit er nicht hinterherlief.<\/p>\n<p>In der Mitte der Schlucht war ein Wasserfall. Er stürzte von der rechten Wand herunter, quer über den Weg. Fiaro bremste. Es war ein Feuer-Pokémon, und Feuer-Pokémon mögen kein Wasser.<\/p>\n<p>Glurak flog hindurch. Mitten durch den Wasserfall. Es zischte und dampfte, aber Glurak hielt die Flügel ausgebreitet und flog weiter.<\/p>\n<p>Jetzt war Glurak vorne.<\/p>\n<p>„Glurak führt!“, rief Dot. „Glurak führt!“<\/p>\n<p>Fiaro stand hinter dem Wasserfall in der Luft. Es zögerte. Dann machte es die Augen zu, klappte die Flügel an und schoss hindurch. Auf der anderen Seite kam es heraus, tropfnass, dampfend, und seine Federn glühten so hell wie noch nie.<\/p>\n<p>Es flog. Schneller als vorher. Viel schneller.<\/p>\n<p>Am Ende der Schlucht wurde es eng. Ganz eng. Die beiden Felswände kamen sich so nahe, dass nur noch ein schmaler Spalt blieb. Dahinter stand der Steinturm.<\/p>\n<p>Glurak war vorne. Fiaro holte auf. Sie kamen gleichzeitig auf den Spalt zu.<\/p>\n<p>Der Spalt war nur für einen breit genug.<\/p>\n<p>Felix hielt die Luft an.<\/p>\n<p>Und dann sah er es. Nur er, glaubte er, und vielleicht Lina. Kurz vor dem Spalt breitete Glurak die Flügel ein kleines bisschen weiter aus. Nur ein bisschen. Gerade so viel, dass es langsamer wurde.<\/p>\n<p>Fiaro schoss an ihm vorbei. Durch den Spalt. Um den Steinturm herum.<\/p>\n<p>„Fiaro gewinnt!“, rief Orla.<\/p>\n<p class=\"sep\">✦<\/p>\n<p>Fiaro flog drei Siegesrunden um den Turm. Es schrie und sprühte Funken und flog so verrückte Loopings, dass Rory vom Zuschauen schwindelig wurde.<\/p>\n<p>Dann kam Glurak zurück. Ganz ruhig. Es landete neben Felix und schüttelte das letzte Wasser aus den Flügeln.<\/p>\n<p>Felix legte ihm die Hand auf den Hals.<\/p>\n<p>„Du hast gebremst“, flüsterte er.<\/p>\n<p>Glurak schnaubte. Es sah zum Himmel hoch, als hätte es keine Ahnung, wovon Felix redete.<\/p>\n<p>„Ich hab's gesehen“, flüsterte Felix. „Du hättest gewinnen können.“<\/p>\n<p>Glurak schaute ihn an. Dann stupste es Felix mit der Schnauze gegen die Schulter. So wie früher, als es noch ein kleines Glumanda gewesen war und Felix es auf dem Arm getragen hatte.<\/p>\n<p>Fiaro landete vor ihnen. Es hörte auf zu schreien. Es stand ganz still und schaute Glurak an.<\/p>\n<p>Und dann sah Felix, dass Fiaro es auch wusste. Es hatte es gemerkt. Dass Glurak gebremst hatte. Dass es den Sieg geschenkt bekommen hatte.<\/p>\n<p>Fiaro senkte den Kopf. Ganz tief. Vor Glurak.<\/p>\n<p>Dann drehte es sich zu Felix um, sprang hoch und landete auf seinem Arm.<\/p>\n<p>Felix erschrak. Fiaro war schwerer, als es aussah, und seine Krallen waren warm. Aber sie taten nicht weh. Es hielt sich ganz vorsichtig fest, wie ein Falke auf dem Handschuh eines Falkners. Und es schaute Felix an. Ungeduldig.<\/p>\n<p>„Okay“, sagte Felix. „Okay, okay.“<\/p>\n<p>Er nahm einen leeren Ball mit der anderen Hand und legte ihn auf seine flache, offene Hand.<\/p>\n<p>„Du musst ni…“<\/p>\n<p>*Tock.*<\/p>\n<p>Fiaro hatte mit dem Schnabel auf den Knopf gehackt. Ein roter Blitz, und Fiaro war weg. Der Ball fiel Felix fast aus der Hand. Er wackelte nicht. Kein einziges Mal. Er war sofort zu.<\/p>\n<p>Felix stand da und starrte den Ball an. Der Satz hing noch halb in der Luft.<\/p>\n<p>Dann fing Lina an zu lachen. Dann Liko. Dann Rory, so sehr, dass er sich auf den Felsen setzen musste. Oben auf der Oliviana gab sogar Galar-Lavados einen Laut von sich, der verdächtig nach Lachen klang.<\/p>\n<p>„Bzzt“, sagte Rotom. „Das war der schnellste Fang, den ich je gesehen habe. Bzzt. Null Komma drei Sekunden.“<\/p>\n<p>Felix musste auch lachen. Er drückte auf den Knopf. Fiaro erschien vor ihm, schüttelte sich und schaute ihn an, als wollte es sagen: Was ist? Ging doch schnell.<\/p>\n<p>„Du hast mich nicht ausreden lassen“, sagte Felix.<\/p>\n<p>Fiaro legte den Kopf schief.<\/p>\n<p>„Ich sag's trotzdem“, sagte Felix. „Weil ich es immer sage.“ Er räusperte sich. „Du musst nicht. Du kannst auch wieder frei sein. Mit Altaria herumfliegen. Wettrennen gegen den Wind machen.“<\/p>\n<p>Fiaro hörte ihm zu. Ganz still, zum ersten Mal, seit es auf der Oliviana war. Und als Felix fertig war, sprang es wieder auf seinen Arm. Diesmal blieb es einfach sitzen.<\/p>\n<p>Glurak schnaubte eine kleine Rauchwolke. Diesmal war Felix ganz sicher, dass es stolz hieß.<\/p>\n<p class=\"sep\">✦<\/p>\n<p>Am Abend saßen alle auf dem Flügeldeck. Altaria lag neben Lina, Fiaro saß auf der Reling neben Felix und zappelte ein bisschen, weil es nicht so lange stillsitzen konnte. Felix' Glurak lag dahinter und hatte ein Auge offen, als würde es aufpassen.<\/p>\n<p>Felix schrieb in sein Notizbuch.<\/p>\n<p>Altaria hat drei Tage gewartet, bis jemand still genug war. Fiaro hat nicht mal gewartet, bis ich fertig war. Aber Glurak hat ihm einen Sieg geschenkt, und Fiaro hat es gemerkt. Ich glaube, Fiaro wollte nicht gewinnen. Es wollte sehen, ob Glurak ihm etwas gönnt.<\/p>\n<p>Lina las den Satz. Dann nahm sie Felix den Stift aus der Hand und setzte einen Punkt dahinter. Einen viel zu großen Punkt.<\/p>\n<p>„So“, sagte sie. „Jetzt gilt er.“<\/p>\n<p>In diesem Moment hob Galar-Lavados oben auf dem Ausguck den Kopf. Es schaute nach Süden, wo der Himmel hinter den Bergen nicht dunkelblau war, sondern ein kleines bisschen rot. Und Pagogo, das auf Likos Schoß döste, wachte auf und fing an zu leuchten.<\/p>\n<p>„Was ist da?“, fragte Felix.<\/p>\n<p>Liko schaute lange nach Süden. Dann sagte sie leise: „Ich weiß es nicht. Aber es brennt.“<\/p>"}];
+const KEY = "ebook_Felix_und_Lina_Die_Flammensäule";
+const $ = s => document.querySelector(s);
+const vp = $("#viewport"), ct = $("#content");
+let state = {ch:0, frac:0, fs:null, theme:"light", font:"serif"};
+let page = 0, pages = 1, GAP = 0;
+
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); if(s) Object.assign(state,s); return !!s; }catch(e){ return false; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+function applyPrefs(){
+  const r = document.documentElement;
+  r.dataset.theme = state.theme; r.dataset.font = state.font;
+  if(state.fs) r.style.setProperty("--fs", state.fs+"px"); else r.style.removeProperty("--fs");
+  $("#fsv").textContent = Math.round(parseFloat(getComputedStyle(r).getPropertyValue("--fs")))+" px";
+  document.querySelectorAll("[data-font]").forEach(b=>b.classList.toggle("on", b.dataset.font===state.font));
+  document.querySelectorAll("[data-theme]").forEach(b=>b.classList.toggle("on", b.dataset.theme===state.theme));
+}
+
+function layout(){
+  const w = vp.clientWidth;
+  const side = Math.max(20, Math.min(64, w*0.07));
+  const colW = Math.min(w - 2*side, 720);
+  const pad = (w - colW)/2;
+  GAP = pad*2;
+  ct.style.padding = "0 " + pad + "px";
+  ct.style.columnWidth = colW + "px";
+  ct.style.columnGap = GAP + "px";
+  ct.style.columnFill = "auto";
+  ct.style.width = w + "px";
+  pages = Math.max(1, Math.round(vp.scrollWidth / w));
+}
+
+function render(ch, frac){
+  state.ch = ch;
+  const c = CH[ch];
+  let h = (c.num ? `<p class="kap">Kapitel ${c.num}</p>` : "") + `<h2>${c.title}</h2>` + c.html;
+  if(ch < CH.length-1) h += `<p class="next"><button class="btn" onclick="go(${ch+1},0)">Weiter mit Kapitel ${CH[ch+1].num||""}</button></p>`;
+  ct.innerHTML = h;
+  $("#chTitle").textContent = (c.num ? c.num + " · " : "") + c.title;
+  document.querySelectorAll("#tocList li").forEach((li,i)=>li.classList.toggle("cur", i===ch));
+  layout();
+  show(Math.min(pages-1, Math.round((frac||0)*(pages-1))));
+}
+
+function show(p){
+  page = Math.max(0, Math.min(pages-1, p));
+  vp.scrollLeft = page * vp.clientWidth;
+  state.frac = pages>1 ? page/(pages-1) : 0;
+  $("#pg").textContent = `Seite ${page+1} von ${pages}`;
+  const total = (state.ch + (pages>1? page/(pages-1)*0.999 : 0)) / CH.length;
+  $("#pct").textContent = `Kapitel ${state.ch+1} von ${CH.length} · ${Math.round(total*100)} %`;
+  $("#prog").style.width = (total*100) + "%";
+  save();
+}
+
+function go(ch, frac){ render(ch, frac); }
+function next(){ if(page < pages-1) show(page+1); else if(state.ch < CH.length-1) render(state.ch+1, 0); }
+function prev(){ if(page > 0) show(page-1); else if(state.ch > 0) render(state.ch-1, 1); }
+
+/* Bedienung */
+$("#tapR").onclick = next; $("#tapL").onclick = prev;
+$("#tapM").onclick = () => $("#bar").style.transform = $("#bar").style.transform ? "" : "translateY(-100%)";
+document.addEventListener("keydown", e=>{
+  if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){ e.preventDefault(); next(); }
+  if(e.key==="ArrowLeft"||e.key==="PageUp"){ e.preventDefault(); prev(); }
+  if(e.key==="Escape") closeAll();
+});
+let tx=null, ty=null;
+document.addEventListener("touchstart", e=>{ tx=e.touches[0].clientX; ty=e.touches[0].clientY; }, {passive:true});
+document.addEventListener("touchend", e=>{
+  if(tx===null) return;
+  const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50 && Math.abs(dx)>Math.abs(dy)*1.5 && !document.querySelector(".open")){ dx<0?next():prev(); }
+  tx=null;
+}, {passive:true});
+vp.addEventListener("wheel", e=>{ e.preventDefault(); if(Math.abs(e.deltaY)+Math.abs(e.deltaX)<8) return;
+  clearTimeout(vp._w); vp._w=setTimeout(()=>{ (e.deltaY+e.deltaX>0)?next():prev(); }, 40); }, {passive:false});
+
+/* Inhaltsverzeichnis & Einstellungen */
+const list = $("#tocList");
+CH.forEach((c,i)=>{ const li=document.createElement("li");
+  li.innerHTML=`<button><span class="n">${c.num||"·"}</span><span>${c.title}</span></button>`;
+  li.firstChild.onclick=()=>{ closeAll(); go(i,0); }; list.appendChild(li); });
+function closeAll(){ ["#toc","#set","#scrim"].forEach(s=>$(s).classList.remove("open")); }
+$("#tocBtn").onclick=()=>{ $("#toc").classList.add("open"); $("#scrim").classList.add("open"); };
+$("#setBtn").onclick=()=>{ const o=$("#set").classList.toggle("open"); $("#scrim").classList.toggle("open",o); };
+$("#scrim").onclick=closeAll;
+function relayout(){ const f=state.frac; layout(); show(Math.round(f*(pages-1))); }
+function setFs(d){ const cur=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs"));
+  state.fs=Math.max(14,Math.min(34,cur+d)); applyPrefs(); relayout(); }
+$("#fsUp").onclick=()=>setFs(2); $("#fsDown").onclick=()=>setFs(-2);
+document.querySelectorAll("[data-font]").forEach(b=>b.onclick=()=>{ state.font=b.dataset.font; applyPrefs(); relayout(); });
+document.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>{ state.theme=b.dataset.theme; applyPrefs(); save(); });
+let rt; window.addEventListener("resize", ()=>{ clearTimeout(rt); rt=setTimeout(relayout,120); });
+
+/* Start */
+const had = load();
+applyPrefs();
+if(had && (state.ch>0 || state.frac>0)){ $("#contBtn").hidden=false;
+  $("#contBtn").textContent = "Weiterlesen · Kapitel " + (state.ch+1); }
+function open_(ch,frac){ $("#cover").classList.add("hidden"); (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>render(ch,frac)); }
+$("#startBtn").onclick=()=>open_(0,0);
+$("#contBtn").onclick=()=>open_(state.ch,state.frac);
+</script>
+</body>
+</html>
