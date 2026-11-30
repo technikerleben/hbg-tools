@@ -158,6 +158,18 @@ input[type=range]{width:100%;accent-color:var(--rust);margin-top:8px}
 .modal h3{margin:0 0 8px;color:var(--slate-dark)}
 .modal p{margin:0 0 16px;color:var(--muted);line-height:1.45}
 .modal .row .btn{flex:1}
+
+.micchip{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--st-panel2);font-size:14px;font-weight:600;max-width:34vw;min-width:0}
+.micchip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.micchip.warn{box-shadow:inset 0 0 0 2px var(--rust);color:var(--rust)}
+@media (orientation:portrait){.micchip{max-width:26vw}.micchip .mtxt{display:none}}
+.box.mic{width:min(520px,100%)}
+.box.mic select{width:100%;font-size:17px;padding:11px 12px;border:1px solid var(--border);border-radius:11px;background:var(--slate-ghost);-webkit-appearance:none;appearance:none}
+.box.mic .set{margin-top:16px}
+.box.mic .hint{margin:6px 2px 0}
+.meter2{height:14px;border-radius:7px;background:var(--slate-ghost);border:1px solid var(--border);overflow:hidden;margin-top:12px;position:relative}
+.meter2 i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--sage) 0 70%,var(--rust) 70% 88%,var(--red) 88%);background-size:var(--mw,480px) 100%}
+.chtag{font-size:11px;font-weight:700;background:var(--slate-pale);color:var(--slate-dark);border-radius:6px;padding:1px 6px;margin-left:6px;font-family:-apple-system,Arial,sans-serif}
 #toast{position:fixed;left:50%;bottom:calc(var(--sb) + 18px);transform:translate(-50%,30px);opacity:0;transition:.25s;background:#1E2A35;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;z-index:40;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -175,6 +187,11 @@ input[type=range]{width:100%;accent-color:var(--rust);margin-top:8px}
    <input type="text" id="pname" placeholder="z. B. Kapitel1" autocomplete="off" autocapitalize="off" spellcheck="false">
    <div class="namehint">Segmente heißen <b id="nameex">Kapitel1-01.mp3</b>, <b id="nameex2">Kapitel1-02.mp3</b> … · abgebrochene landen in <b id="nameex3">verworfen/</b></div>
    <p class="stats" id="stats"></p>
+  </div>
+
+  <div class="card">
+   <h2>Mikrofon</h2>
+   <div class="row"><span class="stats" id="micSum" style="flex:1;margin:0">Wird beim ersten Start abgefragt.</span><button class="btn second" id="micSetup">🎙️ Mikrofon einstellen</button></div>
   </div>
 
   <div class="card">
@@ -219,6 +236,7 @@ input[type=range]{width:100%;accent-color:var(--rust);margin-top:8px}
  <div class="top">
   <button class="icon-btn" id="back" title="Einrichtung">⚙︎</button>
   <div class="status" id="status"><div class="dot"></div><span id="statusText">Mikrofon aus</span></div>
+  <button class="micchip" id="micChip" title="Mikrofon"><span>🎙️</span><span class="mtxt" id="micChipTxt">Mikrofon</span></button>
   <div class="meter" title="Pegel"><i id="lvl"></i><em id="peak"></em></div>
   <div class="timers"><span>Segment <b id="tSeg">00:00</b></span><span>Gesamt <b id="tAll">00:00</b></span></div>
   <button class="icon-btn" id="listBtn" title="Aufnahmen">☰</button>
@@ -253,6 +271,20 @@ input[type=range]{width:100%;accent-color:var(--rust);margin-top:8px}
  <div class="list" id="list"></div>
 </aside>
 
+<!-- Mikrofon -->
+<div class="modal hidden" id="micPanel"><div class="box mic">
+ <h3>Mikrofon</h3>
+ <label class="lbl" for="micSel">Eingang</label>
+ <select id="micSel"></select>
+ <p class="hint" id="micInfo"></p>
+ <div class="meter2"><i id="lvl2"></i></div>
+ <div class="set"><label>Pegel (Software) <output id="gOut"></output></label><input type="range" id="gain" min="-12" max="12" step="1"></div>
+ <div class="set"><label>Kanal</label><div class="seg" id="chSeg"><button data-v="mono">Mono-Mix</button><button data-v="left">nur links</button><button data-v="right">nur rechts</button><button data-v="stereo">Stereo</button></div></div>
+ <p class="hint" id="chHint"></p>
+ <p class="hint">Gain, Preset und Richtcharakteristik des MV88 stellst du in der MOTIV-App ein. Das Mikrofon behält sie, auch hier im Browser. Der Software-Pegel wirkt zusätzlich.</p>
+ <div class="row" style="margin-top:16px"><button class="btn primary" id="micClose">Fertig</button></div>
+</div></div>
+
 <!-- Modal -->
 <div class="modal hidden" id="modal"><div class="box"><h3 id="mTitle"></h3><p id="mText"></p><div class="row" id="mBtns"></div></div></div>
 <div id="toast"></div>
@@ -279,7 +311,7 @@ const segDel=id=>tx('segments','readwrite',s=>s.delete(id));
 const segClear=()=>tx('segments','readwrite',s=>s.clear());
 
 /* ---------- Projektzustand ---------- */
-const DEF={name:'',text:'',fontSize:48,speed:8,side:'right',theme:'dark',nextNum:1,marks:[],scrollWord:0};
+const DEF={name:'',text:'',fontSize:48,speed:8,side:'right',theme:'dark',nextNum:1,marks:[],scrollWord:0,deviceId:'',deviceLabel:'',gainDb:0,chMode:'mono'};
 let P={...DEF}, segs=[];
 let saveT;function persist(){clearTimeout(saveT);saveT=setTimeout(()=>kvSet('project',P).catch(e=>toast('Speichern fehlgeschlagen: '+e.message)),250)}
 const baseName=()=>(P.name||'').trim().replace(/[\/\\:*?"<>|#%]+/g,'-').replace(/\s+/g,'_')||'Aufnahme';
@@ -322,8 +354,8 @@ $('#newProj').onclick=async()=>{
   const r=await ask('Neues Projekt?',n?`Alle ${n} Aufnahmen dieses Projekts werden vom iPad gelöscht. Exportiere sie vorher als ZIP!`:'Text und Name werden geleert.',[['Abbrechen'],...(n?[['Erst ZIP','second','zip']]:[]),['Alles löschen','danger','del']]);
   if(r==='zip'){exportZip();return}
   if(r!=='del')return;
-  await segClear();segs=[];P={...DEF,fontSize:P.fontSize,speed:P.speed,side:P.side,theme:P.theme};await kvSet('project',P);fillSetup();renderScript();toast('Neues Projekt angelegt.')};
-$('#setupList').onclick=openDrawer;$('#setupZip').onclick=exportZip;
+  await segClear();segs=[];P={...DEF,fontSize:P.fontSize,speed:P.speed,side:P.side,theme:P.theme,deviceId:P.deviceId,deviceLabel:P.deviceLabel,gainDb:P.gainDb,chMode:P.chMode};await kvSet('project',P);fillSetup();renderScript();toast('Neues Projekt angelegt.')};
+$('#setupList').onclick=openDrawer;$('#micSetup').onclick=openMicPanel;$('#setupZip').onclick=exportZip;
 
 function setFont(v){P.fontSize=v;$('#fs').value=v;$('#fs2').value=v;$('#fs2Out').textContent=v;$('#fsOut').textContent=v+' px';
   const w=currentWord();document.documentElement.style.setProperty('--font-size',v+'px');scrollToWord(w,false);persist()}
@@ -410,32 +442,70 @@ document.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowDown'|
 window.addEventListener('blur',()=>holdOff(3));
 
 /* ---------- Aufnahme ---------- */
-let stream=null,actx=null,proc=null,srcNode=null,enc=null,mp3=[],pend=null,pendLen=0,samples=0,recState='off',cdTimer=null,peakV=0,peakT=0;
+let stream=null,actx=null,proc=null,srcNode=null,gainNode=null,enc=null,mp3=[],pendL=null,pendR=null,pendLen=0,samples=0,recState='off',cdTimer=null,peakV=0,peakT=0,segMode='mono',stereoSeen=false,micInfo=null;
+const dbLin=d=>Math.pow(10,d/20);
 async function ensureMic(){
   if(stream&&stream.getAudioTracks().some(t=>t.readyState==='live')){if(actx.state!=='running')await actx.resume();return}
-  stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  stream.getAudioTracks().forEach(t=>t.onended=()=>{if(recState==='recording')abortSegment(true);stream=null;setState('off')});
-  actx=new (window.AudioContext||window.webkitAudioContext)();
-  if(actx.state!=='running')await actx.resume();
-  srcNode=actx.createMediaStreamSource(stream);
-  proc=actx.createScriptProcessor(4096,1,1);
-  proc.onaudioprocess=onAudio;
-  srcNode.connect(proc);proc.connect(actx.destination);
-  pend=new Int16Array(1152*8);
+  await openMic();
 }
+function closeMic(){
+  if(srcNode){try{srcNode.disconnect()}catch(e){}srcNode=null}
+  if(stream){stream.getTracks().forEach(t=>{t.onended=null;t.stop()});stream=null}
+}
+async function openMic(){
+  closeMic();
+  const base={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:{ideal:2}};
+  const gum=c=>navigator.mediaDevices.getUserMedia({audio:c});
+  try{stream=await gum(P.deviceId?{...base,deviceId:{exact:P.deviceId}}:base)}
+  catch(e){
+    if(P.deviceId&&(e.name==='OverconstrainedError'||e.name==='NotFoundError'))stream=await gum(base);
+    else throw e}
+  // Browser (v. a. Safari) vergeben Geräte-IDs neu – dann über den Namen wiederfinden
+  if(P.deviceId&&P.deviceLabel&&stream.getAudioTracks()[0].label!==P.deviceLabel){
+    let m=null;try{m=(await navigator.mediaDevices.enumerateDevices()).find(d=>d.kind==='audioinput'&&d.label===P.deviceLabel)}catch(e){}
+    if(m){try{const s2=await gum({...base,deviceId:{exact:m.deviceId}});stream.getTracks().forEach(t=>t.stop());stream=s2;P.deviceId=m.deviceId;persist()}catch(e){}}
+    if(stream.getAudioTracks()[0].label!==P.deviceLabel)toast(`„${shortLbl(P.deviceLabel)}“ nicht gefunden – nutze ${shortLbl(stream.getAudioTracks()[0].label)}.`);
+  }
+  const tr=stream.getAudioTracks()[0],st=tr.getSettings?tr.getSettings():{};
+  micInfo={label:tr.label||'Mikrofon',id:st.deviceId||'',ch:st.channelCount||0};
+  stereoSeen=false;
+  tr.onended=()=>{const wasRec=recState==='recording';if(wasRec)abortSegment(true);closeMic();micInfo=null;setState('off');updateMicUI();
+    toast(wasRec?'⚠️ Mikrofon getrennt – Aufnahme als verworfen gesichert.':'⚠️ Mikrofon getrennt.')};
+  if(!actx){
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    gainNode=actx.createGain();
+    proc=actx.createScriptProcessor(4096,2,2);
+    proc.channelCount=2;proc.channelCountMode='explicit';proc.channelInterpretation='speakers';
+    proc.onaudioprocess=onAudio;
+    gainNode.connect(proc);proc.connect(actx.destination);
+    pendL=new Int16Array(1152*8);pendR=new Int16Array(1152*8);
+  }
+  if(actx.state!=='running')await actx.resume();
+  gainNode.gain.value=dbLin(P.gainDb);
+  srcNode=actx.createMediaStreamSource(stream);srcNode.connect(gainNode);
+  updateMicUI();refreshDevices();
+}
+const i16=v=>{v=v<-1?-1:v>1?1:v;return v<0?v*32768:v*32767};
 function onAudio(e){
-  const d=e.inputBuffer.getChannelData(0);
-  let sum=0,pk=0;for(let i=0;i<d.length;i++){const v=d[i];sum+=v*v;const a=v<0?-v:v;if(a>pk)pk=a}
-  meter(Math.sqrt(sum/d.length),pk);
-  if(recState!=='recording')return;
-  for(let i=0;i<d.length;i++){let v=d[i];v=v<-1?-1:v>1?1:v;pend[pendLen++]=v<0?v*32768:v*32767;
-    if(pendLen===pend.length){pushMp3(enc.encodeBuffer(pend));pendLen=0}}
-  samples+=d.length;
+  const ib=e.inputBuffer,L=ib.getChannelData(0),R=ib.numberOfChannels>1?ib.getChannelData(1):L,n=L.length;
+  const rec=recState==='recording',m=rec?segMode:P.chMode;
+  let sum=0,pk=0;
+  if(!stereoSeen&&L!==R){for(let i=0;i<n;i+=8){if(Math.abs(L[i]-R[i])>2e-4){stereoSeen=true;updateMicInfo();break}}}
+  for(let i=0;i<n;i++){
+    const l=L[i],r=R[i];
+    if(m==='stereo'){const al=l<0?-l:l,ar=r<0?-r:r,a=al>ar?al:ar;sum+=a*a;if(a>pk)pk=a;
+      if(rec){pendL[pendLen]=i16(l);pendR[pendLen]=i16(r);pendLen++}}
+    else{const v=m==='left'?l:m==='right'?r:(l+r)*.5,a=v<0?-v:v;sum+=v*v;if(a>pk)pk=a;
+      if(rec){pendL[pendLen++]=i16(v)}}
+    if(rec&&pendLen===pendL.length){pushMp3(segMode==='stereo'?enc.encodeBuffer(pendL,pendR):enc.encodeBuffer(pendL));pendLen=0}
+  }
+  meter(Math.sqrt(sum/n),pk);
+  if(rec)samples+=n;
 }
 function pushMp3(b){if(b&&b.length)mp3.push(new Uint8Array(b))}
 function meter(rms,pk){
   const db=v=>Math.max(0,Math.min(1,(20*Math.log10(v||1e-6)+60)/60));
-  $('#lvl').style.width=(db(rms)*100)+'%';
+  $('#lvl').style.width=(db(rms)*100)+'%';$('#lvl2').style.width=(db(rms)*100)+'%';
   const now=performance.now();if(pk>=peakV||now-peakT>1200){peakV=pk;peakT=now}
   $('#peak').style.left=`calc(${db(peakV)*100}% - 2px)`;
   $('#peak').style.background=peakV>.97?'var(--red)':'';
@@ -453,6 +523,7 @@ function setState(s){
   $('#saveBtn').disabled=s!=='recording';$('#abortBtn').disabled=!live;
   $('#endBtn').disabled=live;$('#back').disabled=live;$('#recBtn').disabled=s==='saving';
   if(!live)$('#tSeg').textContent='00:00';
+  updateMicUI();
 }
 $('#recBtn').onclick=async()=>{
   try{await ensureMic()}catch(err){
@@ -461,10 +532,10 @@ $('#recBtn').onclick=async()=>{
   setState('countdown');let c=COUNTDOWN;const el=$('#count');el.textContent=c;el.classList.remove('hidden');
   cdTimer=setInterval(()=>{c--;if(c>0){el.textContent=c;return}
     clearInterval(cdTimer);cdTimer=null;el.classList.add('hidden');
-    enc=new lamejs.Mp3Encoder(1,actx.sampleRate,KBPS);mp3=[];pendLen=0;samples=0;setState('recording')},1000);
+    segMode=P.chMode;enc=new lamejs.Mp3Encoder(segMode==='stereo'?2:1,actx.sampleRate,KBPS);mp3=[];pendLen=0;samples=0;setState('recording')},1000);
 };
 function finishMp3(){
-  if(pendLen){pushMp3(enc.encodeBuffer(pend.subarray(0,pendLen)));pendLen=0}
+  if(pendLen){pushMp3(segMode==='stereo'?enc.encodeBuffer(pendL.subarray(0,pendLen),pendR.subarray(0,pendLen)):enc.encodeBuffer(pendL.subarray(0,pendLen)));pendLen=0}
   pushMp3(enc.flush());
   return new Blob(mp3,{type:'audio/mpeg'});
 }
@@ -473,7 +544,7 @@ $('#saveBtn').onclick=async()=>{
   setState('saving');
   const dur=samples/actx.sampleRate,blob=finishMp3();mp3=[];
   const num=P.nextNum,word=currentWord();
-  const rec={kind:'ok',num,duration:dur,created:Date.now(),blob};
+  const rec={kind:'ok',num,ch:segMode==='stereo'?2:1,duration:dur,created:Date.now(),blob};
   try{rec.id=await segPut(rec)}catch(e){toast('Fehler beim Speichern: '+e.message);setState('ready');return}
   segs.push(rec);
   P.marks=P.marks.filter(m=>m.num!==num);P.marks.push({num,word});P.nextNum=num+1;P.scrollWord=word;await kvSet('project',P);
@@ -489,7 +560,7 @@ async function abortSegment(silent){
   const num=P.nextNum;
   if(dur>=0.5){
     const n=segs.filter(s=>s.kind==='discard'&&s.num===num).length;
-    const rec={kind:'discard',num,letter:letters(n),duration:dur,created:Date.now(),blob};
+    const rec={kind:'discard',num,ch:segMode==='stereo'?2:1,letter:letters(n),duration:dur,created:Date.now(),blob};
     try{rec.id=await segPut(rec);segs.push(rec);if(!silent)toast(`Abgebrochen – gesichert als verworfen/${segName(rec)}.mp3`)}catch(e){toast('Fehler: '+e.message)}
   }else if(!silent)toast('Abgebrochen (zu kurz, nicht gesichert).');
   setState(stream?'ready':'off');jumpLast();
@@ -500,6 +571,64 @@ function updateTotal(){const base=segs.filter(s=>s.kind==='ok').reduce((a,s)=>a+
   const cur=recState==='recording'&&actx?samples/actx.sampleRate:0;$('#tAll').textContent=fmt(base+cur);if(recState==='recording')$('#tSeg').textContent=fmt(cur)}
 setInterval(updateTotal,250);
 
+/* ---------- Mikrofon-Steuerung ---------- */
+const CHN={mono:'Mono',left:'links',right:'rechts',stereo:'Stereo'};
+const shortLbl=l=>(l||'Mikrofon').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'').replace(/^Standard\s*-\s*/i,'');
+let devs=[];
+async function refreshDevices(){
+  try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.deviceId!=='communications')}catch(e){devs=[]}
+  const sel=$('#micSel');sel.innerHTML='';
+  const o0=new Option('Standard (vom System gewählt)','');sel.add(o0);
+  devs.forEach((d,i)=>sel.add(new Option(shortLbl(d.label)||('Mikrofon '+(i+1)),d.deviceId)));
+  if(P.deviceId&&!devs.some(d=>d.deviceId===P.deviceId))sel.add(new Option((shortLbl(P.deviceLabel)||'Gespeichertes Mikrofon')+' (nicht angeschlossen)',P.deviceId));
+  sel.value=P.deviceId;
+}
+function updateMicInfo(){
+  const el=$('#micInfo');if(!el)return;
+  if(!micInfo){el.textContent='Mikrofon ist aus.';$('#chHint').textContent='';return}
+  el.innerHTML=`Aktiv: <b>${esc(shortLbl(micInfo.label))}</b> · ${actx?Math.round(actx.sampleRate/100)/10+' kHz':''} · ${stereoSeen?'Stereo-Signal erkannt':'bisher Mono-Signal'}`;
+  $('#chHint').textContent=!stereoSeen&&P.chMode!=='mono'?'Das Mikro liefert gerade nur Mono – links, rechts und Stereo klingen dann gleich. Beim MV88 in MOTIV einen Stereo-Modus wählen.':P.chMode==='stereo'?'Stereo-MP3 (2 Kanäle, 128 kbit/s).':'';
+}
+function updateMicUI(){
+  const live=recState==='recording'||recState==='countdown';
+  const lbl=micInfo?shortLbl(micInfo.label):(P.deviceLabel?shortLbl(P.deviceLabel)+' (aus)':'Mikrofon aus');
+  const g=P.gainDb?` · ${P.gainDb>0?'+':''}${P.gainDb} dB`:'';
+  $('#micChipTxt').textContent=`${lbl} · ${CHN[P.chMode]}${g}`;
+  $('#micChip').classList.toggle('warn',!!(P.deviceId&&micInfo&&micInfo.id&&micInfo.id!==P.deviceId));
+  $('#micSum').textContent=`${micInfo?'Aktiv: '+shortLbl(micInfo.label):(P.deviceLabel?shortLbl(P.deviceLabel):'Standard-Mikrofon')} · Kanal: ${CHN[P.chMode]} · Software-Pegel: ${P.gainDb>0?'+':''}${P.gainDb} dB`;
+  $('#micSel').disabled=live;
+  document.querySelectorAll('#chSeg button').forEach(b=>{b.classList.toggle('on',b.dataset.v===P.chMode);b.disabled=live});
+  $('#gain').value=P.gainDb;$('#gOut').textContent=(P.gainDb>0?'+':'')+P.gainDb+' dB';
+  updateMicInfo();
+}
+async function openMicPanel(){
+  $('#micPanel').classList.remove('hidden');updateMicUI();
+  try{await ensureMic();if(recState==='off')setState('ready')}catch(e){$('#micInfo').textContent='Kein Mikrofonzugriff. Bitte in den Safari-Einstellungen erlauben.'}
+  refreshDevices();
+}
+$('#micChip').onclick=openMicPanel;
+$('#micClose').onclick=()=>$('#micPanel').classList.add('hidden');
+$('#micSel').onchange=async e=>{
+  if(recState==='recording'||recState==='countdown')return;
+  P.deviceId=e.target.value;const d=devs.find(x=>x.deviceId===P.deviceId);P.deviceLabel=d?d.label:'';persist();
+  try{await openMic();if(recState==='off')setState('ready');toast('Eingang: '+shortLbl(micInfo.label))}catch(err){toast('Mikrofon konnte nicht geöffnet werden.')}
+};
+$('#gain').addEventListener('input',e=>{P.gainDb=+e.target.value;if(gainNode)gainNode.gain.setTargetAtTime(dbLin(P.gainDb),actx.currentTime,.02);persist();updateMicUI()});
+$('#chSeg').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v||recState==='recording'||recState==='countdown')return;P.chMode=v;persist();updateMicUI()});
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{
+  await refreshDevices();
+  if(!micInfo)return;
+  const gone=micInfo.id&&devs.length&&!devs.some(d=>d.deviceId===micInfo.id);
+  if(gone){
+    if(recState==='recording'){toast('⚠️ Mikrofon „'+shortLbl(micInfo.label)+'“ getrennt – Aufnahme abgebrochen.');await abortSegment(true)}
+    else toast('⚠️ Mikrofon „'+shortLbl(micInfo.label)+'“ getrennt.');
+    closeMic();micInfo=null;setState('off');
+  }else if(P.deviceId&&micInfo.id!==P.deviceId&&devs.some(d=>d.deviceId===P.deviceId)&&recState!=='recording'&&recState!=='countdown'){
+    try{await openMic();toast('🎙️ '+shortLbl(micInfo.label)+' verbunden.')}catch(e){}
+  }
+  updateMicUI();
+});
+
 /* ---------- Studio-Ansicht ---------- */
 let wake=null;
 async function lockWake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
@@ -507,7 +636,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function showStudio(){
   $('#setup').classList.add('hidden');$('#studio').classList.remove('hidden');applyLook();renderScript();fitPad();
   lastW=P.scrollWord||0;requestAnimationFrame(()=>scrollToWord(lastW,false));
-  setState(stream&&stream.active?'ready':'off');updateTotal();lockWake();
+  setState(stream&&stream.active?'ready':'off');updateTotal();lockWake();updateMicUI();
 }
 $('#back').onclick=()=>{if(recState==='recording'||recState==='countdown')return;P.scrollWord=currentWord();persist();
   $('#studio').classList.add('hidden');$('#setup').classList.remove('hidden');fillSetup();if(wake){wake.release();wake=null}};
@@ -528,7 +657,7 @@ function renderList(){
   if(!segs.length){L.innerHTML='<p class="hint" style="padding:20px 4px">Noch keine Aufnahmen.</p>';return}
   const add=(s)=>{const u=URL.createObjectURL(s.blob);urls.push(u);
     const d=document.createElement('div');d.className='item'+(s.kind==='discard'?' discard':'');
-    d.innerHTML=`<div class="nm"><span>${esc(segPath(s))}</span><span>${fmt(s.duration)}</span></div><audio controls preload="none" src="${u}"></audio><div class="ia"><button data-a="dl">⬇︎ Datei</button>${s.kind==='ok'?'<button data-a="go">↪︎ Marke</button>':''}<button class="del" data-a="del">Löschen</button></div>`;
+    d.innerHTML=`<div class="nm"><span>${esc(segPath(s))}${s.ch===2?'<span class="chtag">Stereo</span>':''}</span><span>${fmt(s.duration)}</span></div><audio controls preload="none" src="${u}"></audio><div class="ia"><button data-a="dl">⬇︎ Datei</button>${s.kind==='ok'?'<button data-a="go">↪︎ Marke</button>':''}<button class="del" data-a="del">Löschen</button></div>`;
     d.querySelector('[data-a=dl]').onclick=()=>deliver(new File([s.blob],segName(s)+'.mp3',{type:'audio/mpeg'}));
     const g=d.querySelector('[data-a=go]');if(g)g.onclick=()=>{const m=P.marks.find(x=>x.num===s.num);if(m){closeDrawer();scrollToWord(m.word,true)}};
     d.querySelector('[data-a=del]').onclick=()=>deleteSeg(s);
@@ -614,7 +743,7 @@ window.addEventListener('beforeunload',e=>{if(recState==='recording'){e.preventD
 (async()=>{
   try{await openDB();const p=await kvGet('project');if(p)P={...DEF,...p};segs=await segAll()}catch(e){toast('Speicher nicht verfügbar: '+e.message)}
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  fillSetup();applyLook();renderScript();
+  fillSetup();applyLook();renderScript();updateMicUI();
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
