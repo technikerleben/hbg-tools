@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die Gleichungs-Waage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundliches Klassenzimmer-Werkzeug, ruhig, klar, für Tablet und Beamer
+   IDEA: eine echte Balkenwaage aus Messing auf Holz – schief heißt unfair
+   PICTURE: die Waage selbst, groß, mit antippbaren x-Säckchen und 1er-Gewichten
+   COLOUR and TYPE: Holz/Messing auf hellem Kreidegrund, x = Blau, Gewichte = Orange; Fredoka + Nunito
+   LAYOUT: Gleichung oben groß, Waage darunter, Knöpfe und Rechenweg daneben bzw. darunter */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1ea,#17150f);--panel:light-dark(#fffdf8,#221f17);--ink:light-dark(#1d1b16,#f1ece0);--mut:light-dark(#6b6457,#b3aa98);
+--line:light-dark(#ddd5c4,#3a3426);--brass:#c9962b;--brass2:#a8761a;--wood:light-dark(#8a5a2b,#a3703e);
+--x:#2f6fd0;--xs:light-dark(#dbe7fb,#203454);--w:#e07b22;--ok:#2e9b4e;--bad:#c0392b;--acc:#2f6fd0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:18px max(4vw,14px) 40px}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+h1{font:600 clamp(26px,3.4vw,38px)/1.05 Fredoka,sans-serif;margin:0}
+.levels{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:700 15px Nunito,system-ui,sans-serif;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;margin-top:14px}
+@media(max-width:860px){.main{grid-template-columns:1fr}}
+.stage{align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 14px 8px}
+.eq{font:600 clamp(32px,5.5vw,56px)/1.1 Fredoka,sans-serif;text-align:center;letter-spacing:.5px;white-space:nowrap;overflow-x:auto}
+.eq .xv{color:var(--x)}.eq .nv{color:var(--w)}
+.msg{min-height:52px;text-align:center;font-weight:700;font-size:17px;padding:6px 10px;border-radius:10px;margin:6px auto 0;max-width:640px}
+.msg.bad{background:light-dark(#fdecea,#3a1d1a);color:var(--bad)}.msg.ok{background:light-dark(#e6f4ea,#173222);color:var(--ok)}.msg.info{color:var(--mut)}
+.fig{position:relative;width:100%;aspect-ratio:800/430}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.item{cursor:pointer}.item:hover .hl,.item:focus .hl{stroke:var(--ink);stroke-width:3}
+.side{display:grid;gap:14px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.card h2{font:600 19px Fredoka,sans-serif;margin:0 0 8px}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.op{font:800 16px Nunito,system-ui,sans-serif;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:6px 8px}
+button.op.x{border-color:var(--x);color:var(--x)}button.op.w{border-color:var(--w);color:var(--w)}
+button.op.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.op:disabled{opacity:.35;cursor:default}
+button:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.how{font-size:14px;color:var(--mut);margin:8px 0 0}
+table.log{width:100%;border-collapse:collapse;font:600 20px Fredoka,sans-serif}
+.log td{padding:5px 6px;border-bottom:1px dashed var(--line);white-space:nowrap}
+.log td.r{color:var(--acc);text-align:left;border-left:2px solid var(--ink);padding-left:10px;font-size:17px}
+.log td.l{text-align:right}
+.probe{margin-top:8px;font:600 18px Fredoka,sans-serif;color:var(--ok)}
+.hint{background:light-dark(#fff6d6,#3a3118);border-radius:10px;padding:8px 10px;font-size:15px;margin-top:8px;display:none}
+.own{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:600 18px Fredoka,sans-serif}
+.own input{width:58px;font:700 18px Nunito,system-ui,sans-serif;padding:8px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
+.small{font-size:13.5px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Die Gleichungs-Waage</h1>
+  <div class="levels" id="levels" role="tablist" aria-label="Stufe wählen"></div>
+</header>
+<div class="main">
+  <section class="stage">
+    <div class="eq" id="eq" aria-live="polite"></div>
+    <div class="fig"><svg id="svg" viewBox="0 0 800 430" role="img" aria-label="Balkenwaage"></svg></div>
+    <div class="msg info" id="msg"></div>
+  </section>
+  <aside class="side">
+    <div class="card">
+      <h2>Auf beiden Seiten …</h2>
+      <div class="ops">
+        <button class="op w" id="mw">− 1 Gewicht</button>
+        <button class="op x" id="mx">− 1 x-Säckchen</button>
+        <button class="op pri" id="dv" style="grid-column:1/-1">÷ Teilen</button>
+        <button class="op" id="undo">↶ Rückgängig</button>
+        <button class="op" id="tip">💡 Tipp</button>
+      </div>
+      <p class="how">Du kannst auch direkt auf ein Gewicht oder ein x-Säckchen <b>tippen</b>. Aber Achtung: Die Waage muss im Gleichgewicht bleiben!</p>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="card">
+      <h2>Mein Rechenweg</h2>
+      <table class="log" id="log"></table>
+      <div class="probe" id="probe"></div>
+      <button class="op pri" id="next" style="width:100%;margin-top:10px">Neue Aufgabe</button>
+    </div>
+    <div class="card">
+      <h2>Eigene Aufgabe</h2>
+      <div class="own"><input id="ia" inputmode="numeric" value="3" aria-label="x links">x +<input id="ib" inputmode="numeric" value="2" aria-label="Zahl links">=<input id="ic" inputmode="numeric" value="1" aria-label="x rechts">x +<input id="id" inputmode="numeric" value="8" aria-label="Zahl rechts"></div>
+      <button class="op" id="go" style="width:100%;margin-top:8px">Auf die Waage legen</button>
+      <p class="small" id="ownmsg">Nur ganze Zahlen ab 0, höchstens 12 Teile pro Seite. Die Lösung muss eine positive ganze Zahl sein.</p>
+    </div>
+  </aside>
+</div>
+</div>
+<script>
+{
+const LV=[{n:"Stufe 1",t:"x + 3 = 7"},{n:"Stufe 2",t:"2x = 8"},{n:"Stufe 3",t:"3x + 2 = 11"},{n:"Stufe 4",t:"x auf beiden Seiten"}];
+let lv=0,st,orig,snap,hist=[],logRows=[],tiltNow=0,raf=null,hintN=0,done=false;
+const $=id=>document.getElementById(id);
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function gen(l){
+  for(let k=0;k<500;k++){let a,b,c,d,s;
+    if(l===0){a=1;c=0;s=ri(1,6);b=ri(1,5);d=s+b}
+    else if(l===1){a=ri(2,4);b=0;c=0;s=ri(1,Math.floor(10/a));d=a*s}
+    else if(l===2){a=ri(2,3);b=ri(1,4);c=0;s=ri(1,3);d=a*s+b}
+    else{c=ri(1,2);a=c+ri(1,2);b=ri(0,3);s=ri(1,3);d=(a-c)*s+b}
+    if(a+b<=12&&c+d<=12&&d>0)return{a,b,c,d,s}}
+  return{a:1,b:3,c:0,d:7,s:4}}
+function load(p){st={a:p.a,b:p.b,c:p.c,d:p.d,s:p.s};orig={...st};snap={...st};hist=[];hintN=0;done=false;
+  logRows=[[term(st.a,st.b),term(st.c,st.d),""]];$("hint").style.display="none";$("probe").textContent="";
+  say("Ziel: <b>x</b> soll allein auf einer Seite liegen.","info");draw(true)}
+function term(x,n){const p=[];if(x)p.push((x===1?"":x)+"x");if(n)p.push(String(n));return p.length?p.join(" + "):"0"}
+function eqHTML(){const t=(x,n)=>{const p=[];if(x)p.push(`<span class="xv">${x===1?"":x}x</span>`);if(n)p.push(`<span class="nv">${n}</span>`);return p.length?p.join(" + "):"0"};
+  return t(st.a,st.b)+" = "+t(st.c,st.d)}
+function say(h,c){const m=$("msg");m.innerHTML=h;m.className="msg "+c}
+const wL=()=>st.a*st.s+st.b, wR=()=>st.c*st.s+st.d;
+function fair(){return (snap.a-st.a)===(snap.c-st.c)&&(snap.b-st.b)===(snap.d-st.d)}
+function pos(n,i,cx,base){const per=4,r=Math.floor(i/per),col=i%per,inRow=Math.min(per,n-r*per);return[cx+(col-(inRow-1)/2)*36,base-r*34]}
+function bag(x,y,i,side){return `<g class="item" data-k="x" data-s="${side}" tabindex="0" role="button" aria-label="x-Säckchen wegnehmen" transform="translate(${x},${y})">
+<path class="hl" d="M-15 0 Q-18 -22 -8 -28 L-5 -33 L5 -33 L8 -28 Q18 -22 15 0 Z" fill="var(--xs)" stroke="var(--x)" stroke-width="2.5"/>
+<path d="M-6 -31 L6 -31" stroke="var(--x)" stroke-width="3"/><text y="-8" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" font-weight="600" font-size="17" fill="var(--x)">x</text></g>`}
+function wt(x,y,i,side){return `<g class="item" data-k="n" data-s="${side}" tabindex="0" role="button" aria-label="Gewicht wegnehmen" transform="translate(${x},${y})">
+<rect class="hl" x="-14" y="-28" width="28" height="28" rx="5" fill="var(--w)" stroke="#a85512" stroke-width="2"/><text y="-8" text-anchor="middle" font-family="Fredoka, system-ui, sans-serif" font-weight="600" font-size="15" fill="#fff">1</text></g>`}
+function scene(t){
+  const cx=400,cy=120,L=230,rad=t*Math.PI/180;
+  const lx=cx-L*Math.cos(rad),ly=cy-L*Math.sin(rad),rx=cx+L*Math.cos(rad),ry=cy+L*Math.sin(rad);
+  const pan=(px,py,side)=>{const base=py+190,x=side==="L"?st.a:st.c,n=side==="L"?st.b:st.d;let s=`<line x1="${px}" y1="${py}" x2="${px-95}" y2="${base}" stroke="var(--brass2)" stroke-width="2"/><line x1="${px}" y1="${py}" x2="${px+95}" y2="${base}" stroke="var(--brass2)" stroke-width="2"/>`;
+    s+=`<path d="M${px-115} ${base} Q${px} ${base+38} ${px+115} ${base} Z" fill="var(--brass)" stroke="var(--brass2)" stroke-width="2"/>`;
+    const tot=x+n;for(let i=0;i<tot;i++){const [ix,iy]=pos(tot,i,px,base+2);s+=i<x?bag(ix,iy,i,side):wt(ix,iy,i,side)}return s};
+  return `<defs><linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8c169"/><stop offset="1" stop-color="var(--brass2)"/></linearGradient></defs>
+<rect x="300" y="392" width="200" height="22" rx="6" fill="var(--wood)"/><rect x="388" y="${cy}" width="24" height="275" rx="6" fill="url(#br)"/>
+<line x1="${lx}" y1="${ly}" x2="${rx}" y2="${ry}" stroke="var(--brass)" stroke-width="14" stroke-linecap="round"/>
+<path d="M392 ${cy-34} L408 ${cy-34} L403 ${cy} L397 ${cy}Z" fill="${Math.abs(t)<.5?"var(--ok)":"var(--bad)"}"/>
+<circle cx="${cx}" cy="${cy}" r="11" fill="var(--brass2)"/>
+${pan(lx,ly,"L")}${pan(rx,ry,"R")}`}
+function draw(instant){
+  $("eq").innerHTML=eqHTML();
+  const diff=wL()-wR();const target=(!fair()&&diff===0)?-6:Math.max(-12,Math.min(12,-diff*3));
+  cancelAnimationFrame(raf);const from=tiltNow,t0=performance.now(),dur=instant||matchMedia("(prefers-reduced-motion:reduce)").matches?0:450;
+  const step=now=>{const k=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-k,3);tiltNow=from+(target-from)*e;$("svg").innerHTML=scene(tiltNow);if(k<1)raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);renderLog();updButtons()}
+function updButtons(){const bal=wL()===wR()&&fair();
+  $("mw").disabled=done||!bal||!(st.b>0&&st.d>0);$("mx").disabled=done||!bal||!(st.a>0&&st.c>0);
+  $("dv").disabled=done||!bal||!canDiv();$("undo").disabled=!hist.length;$("tip").disabled=done;
+  $("dv").textContent=canDiv()?`÷ ${st.a||st.c} auf beiden Seiten`:"÷ Teilen"}
+function canDiv(){return (st.a>1&&st.b===0&&st.c===0)||(st.c>1&&st.d===0&&st.a===0)}
+function push(){hist.push({st:{...st},snap:{...snap},logRows:logRows.map(r=>[...r]),done})}
+function take(side,k){if(done)return;push();
+  if(side==="L"){if(k==="x"&&st.a)st.a--;else if(k==="n"&&st.b)st.b--;}else{if(k==="x"&&st.c)st.c--;else if(k==="n"&&st.d)st.d--;}
+  after()}
+function after(){
+  if(wL()===wR()&&fair()){
+    const dx=snap.a-st.a,dn=snap.b-st.b;
+    if(dx||dn){const p=[];if(dx)p.push((dx===1?"":dx)+"x");if(dn)p.push(String(dn));logRows[logRows.length-1][2]="| − "+p.join(" − ");logRows.push([term(st.a,st.b),term(st.c,st.d),""]);snap={...st};}
+    checkDone()||say("Die Waage ist im Gleichgewicht. 👍 Weiter so!","ok");
+  }else if(wL()===wR()){
+    say("Die Waage ist zwar gerade – aber du kennst x noch nicht! Nimm auf <b>beiden</b> Seiten <b>das Gleiche</b> weg.","bad");
+  }else{
+    const need=[];const dx=(snap.a-st.a)-(snap.c-st.c),dn=(snap.b-st.b)-(snap.d-st.d);
+    if(dx>0)need.push(`${dx} x-Säckchen rechts`);if(dx<0)need.push(`${-dx} x-Säckchen links`);
+    if(dn>0)need.push(`${dn} Gewicht${dn>1?"e":""} rechts`);if(dn<0)need.push(`${-dn} Gewicht${-dn>1?"e":""} links`);
+    say(`Die Waage ist schief! ⚖️ Nimm auch noch ${need.join(" und ")} weg.`,"bad")}
+  draw()}
+function both(k){if(done)return;push();if(k==="x"){st.a--;st.c--}else{st.b--;st.d--}after()}
+function divide(){if(!canDiv())return;push();const f=st.a||st.c;logRows[logRows.length-1][2]="| : "+f;
+  if(st.a){st.a=1;st.d=st.d/f}else{st.c=1;st.b=st.b/f}snap={...st};logRows.push([term(st.a,st.b),term(st.c,st.d),""]);
+  checkDone();draw()}
+function checkDone(){const solved=(st.a===1&&st.b===0&&st.c===0)||(st.c===1&&st.d===0&&st.a===0);if(!solved)return false;
+  done=true;const v=st.a?st.d:st.b;say(`Geschafft! 🎉 <b>x = ${v}</b> – ein x-Säckchen wiegt so viel wie ${v} Gewicht${v>1?"e":""}.`,"ok");
+  const o=orig,L=o.a*v+o.b,R=o.c*v+o.d,tx=(x,n)=>[x?`${x===1?"":x+" · "}${v}`:"",n?String(n):""].filter(Boolean).join(" + ")||"0";
+  $("probe").textContent=`Probe: ${tx(o.a,o.b)} = ${L} und ${tx(o.c,o.d)} = ${R} ${L===R?"✓":"✗"}`;return true}
+function renderLog(){$("log").innerHTML=logRows.map(r=>`<tr><td class="l">${r[0]}</td><td>=</td><td>${r[1]}</td><td class="r">${r[2]}</td></tr>`).join("")}
+function tip(){const h=$("hint");hintN++;let t;
+  if(!(wL()===wR()&&fair()))t="Mach die Waage erst wieder gerade: Nimm auf der anderen Seite das Gleiche weg – oder tippe auf „Rückgängig“.";
+  else if(st.b>0&&st.d>0)t=hintN>1?`Nimm auf beiden Seiten ${Math.min(st.b,st.d)} Gewicht${Math.min(st.b,st.d)>1?"e":""} weg.`:"Auf beiden Seiten liegen Gewichte. Was kannst du auf beiden Seiten wegnehmen?";
+  else if(st.a>0&&st.c>0)t=hintN>1?`Nimm auf beiden Seiten ${Math.min(st.a,st.c)} x-Säckchen weg.`:"Auf beiden Seiten liegen x-Säckchen. Das x soll nur auf einer Seite bleiben.";
+  else if(canDiv())t=`Es liegen ${st.a||st.c} x-Säckchen allein auf einer Seite. Verteile die Gewichte der anderen Seite gerecht: Teile durch ${st.a||st.c}.`;
+  else t="Fast fertig! Schau, was noch neben dem x liegt.";h.textContent="💡 "+t;h.style.display="block"}
+$("svg").addEventListener("click",e=>{const g=e.target.closest(".item");if(g)take(g.dataset.s,g.dataset.k)});
+$("svg").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".item")){e.preventDefault();const g=e.target.closest(".item");take(g.dataset.s,g.dataset.k)}});
+$("mw").onclick=()=>both("n");$("mx").onclick=()=>both("x");$("dv").onclick=divide;$("tip").onclick=tip;
+$("undo").onclick=()=>{const h=hist.pop();if(!h)return;st=h.st;snap=h.snap;logRows=h.logRows;done=h.done;$("probe").textContent="";say(wL()===wR()&&fair()?"Schritt zurückgenommen.":"Die Waage ist noch schief.","info");draw()};
+$("next").onclick=()=>load(gen(lv));
+$("go").onclick=()=>{const v=["ia","ib","ic","id"].map(i=>parseInt($(i).value,10));const m=$("ownmsg");
+  if(v.some(n=>!Number.isInteger(n)||n<0)){m.textContent="Bitte nur ganze Zahlen ab 0 eingeben.";return}
+  const[a,b,c,d]=v;if(a===c){m.textContent="Links und rechts brauchen eine verschiedene Anzahl x-Säckchen.";return}
+  if(a+b>12||c+d>12){m.textContent="Höchstens 12 Teile pro Seite – sonst passt es nicht auf die Waagschale.";return}
+  const s=(d-b)/(a-c);if(!Number.isInteger(s)||s<1){m.textContent="Diese Gleichung hat keine positive ganze Lösung. Probiere andere Zahlen.";return}
+  m.textContent="Liegt auf der Waage!";load({a,b,c,d,s})};
+$("levels").innerHTML=LV.map((l,i)=>`<button class="chip${i===lv?" on":""}" role="tab" data-i="${i}" title="${l.t}">${l.n} <span class="small" style="color:inherit;opacity:.75">${l.t}</span></button>`).join("");
+$("levels").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;lv=+b.dataset.i;[...$("levels").children].forEach((c,i)=>c.classList.toggle("on",i===lv));load(gen(lv))};
+load({a:3,b:2,c:0,d:11,s:3});lv=2;[...$("levels").children].forEach((c,i)=>c.classList.toggle("on",i===lv));
+}
+</script>
+</body>
+</html>
