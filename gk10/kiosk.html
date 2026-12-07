@@ -156,6 +156,7 @@ input[type=number]{width:96px}
     <button class="tab" role="tab" data-s="s2">② Inhalt <span class="st" id="st2">–</span></button>
     <button class="tab" role="tab" data-s="s3">③ Sprache <span class="st" id="st3">–</span></button>
     <button class="tab" role="tab" data-s="s4">④ Mein Plan</button>
+    <button class="tab" role="tab" data-s="s5">⑤ Musterlösung <span class="st" id="st5">🔒 11:10</span></button>
   </div>
 </nav>
 
@@ -171,6 +172,7 @@ input[type=number]{width:96px}
     <button class="kachel" data-go="s2"><span class="kn">2</span><b>Inhalts-Check</b><span class="wann">nach Aufgabe 2 (Text)</span><span class="was">Habe ich alle Teilaufgaben bearbeitet?</span><span class="kst" id="k2"></span></button>
     <button class="kachel" data-go="s3"><span class="kn">3</span><b>Sprach-Check</b><span class="wann">Aufgabe 3 (Überarbeiten)</span><span class="was">Klingt mein Text wie ein Informationstext?</span><span class="kst" id="k3"></span></button>
     <button class="kachel" data-go="s4"><span class="kn">4</span><b>Mein Überarbeitungsplan</b><span class="wann">Aufgabe 3 (Überarbeiten)</span><span class="was">Meine drei wichtigsten Baustellen</span><span class="kst" id="k4"></span></button>
+    <button class="kachel" data-go="s5"><span class="kn">5</span><b>Musterlösung</b><span class="wann">ab 11:10 Uhr freigeschaltet</span><span class="was">Vergleiche deinen Text erst, wenn du fertig überarbeitet hast.</span><span class="kst" id="k5"></span></button>
   </div>
 </section>
 
@@ -223,6 +225,31 @@ input[type=number]{width:96px}
   <div class="card">
     <h3>Zum Schluss</h3>
     <p>Wenn alle Baustellen erledigt sind: Prüfe Rechtschreibung und Zeichensetzung mit der <b>Checkliste auf S. 87</b>. Zeige diesen Plan der Lehrkraft, wenn sie danach fragt.</p>
+  </div>
+</section>
+
+<!-- ================= STATION 5 ================= -->
+<section class="station" id="s5">
+  <h2>⑤ Musterlösung</h2>
+  <p class="lead">Ein Beispieltext auf Grundlage von M1 bis M5. Er ist <b>eine</b> mögliche Lösung – dein Text darf anders klingen.</p>
+  <div id="ml-zu" class="card" style="text-align:center">
+    <p style="font-size:3rem;line-height:1" aria-hidden="true">🔒</p>
+    <h3 style="margin-top:8px">Noch gesperrt</h3>
+    <p>Die Musterlösung wird am <b>7. Dezember um 11:10 Uhr</b> freigeschaltet.</p>
+    <p id="ml-countdown" style="font-size:2.4rem;font-weight:700;color:var(--col-slate-dark);font-variant-numeric:tabular-nums;margin:10px 0">…</p>
+    <p class="leer">Nutze die Zeit für Station 4 – deine Baustellen.</p>
+  </div>
+  <div id="ml-offen" hidden>
+    <div class="card task">
+      <h3>So vergleichst du</h3>
+      <ol style="padding-left:22px">
+        <li>Lies Absatz für Absatz. Lege deinen Text daneben.</li>
+        <li>Unterstreiche in deinem Text Infos, die auch in der Musterlösung stehen.</li>
+        <li>Notiere am Rand höchstens <b>zwei</b> Infos, die dir fehlen – und eine Stelle, die bei dir <b>besser</b> ist.</li>
+      </ol>
+      <p style="margin-top:8px">Nicht abschreiben: Dein Text bleibt dein Text.</p>
+    </div>
+    <div id="ml-text"></div>
   </div>
 </section>
 
@@ -335,7 +362,7 @@ const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=nu
 function zeige(id){
   document.querySelectorAll('section.station').forEach(s=>s.classList.toggle('an',s.id===id));
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.s===id));
-  D.tab=id;save(); if(id==='s4')renderPlan(); scrollTo({top:0,behavior:'smooth'});
+  D.tab=id;save(); if(id==='s4')renderPlan(); if(id==='s5')mlLaden(); scrollTo({top:0,behavior:'smooth'});
 }
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>zeige(t.dataset.s));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
@@ -504,6 +531,38 @@ function status(){
   k('#k3',any?`${ja+w} von ${PRUEF.length+WERK.length}`:'',ja+w===PRUEF.length+WERK.length?'badge--sage':'badge--rust');
   const erl=D.plan.filter(id=>D.done[id]).length;
   k('#k4',D.plan.length?`${erl} von ${D.plan.length} Baustellen erledigt`:'',erl===D.plan.length?'badge--sage':'badge--rust');
+}
+
+/* ============ Station 5: Musterlösung (Freigabe durch Serverzeit) ============ */
+let mlOffset=0, mlAb=0, mlTimer=null, mlGeladen=false;
+async function mlLaden(){
+  if(mlGeladen) return;
+  const cd=$('#ml-countdown');
+  if(location.protocol==='file:'){cd.textContent='nur online verfügbar';return;}
+  try{
+    const r=await fetch('/api/gk10-loesung?t='+Date.now(),{cache:'no-store'});
+    const d=await r.json();
+    mlAb=d.ab; mlOffset=d.jetzt-Date.now();
+    if(d.frei&&d.absaetze){mlZeigen(d.absaetze);return;}
+    mlTick(); clearInterval(mlTimer); mlTimer=setInterval(mlTick,1000);
+  }catch(e){cd.textContent='Verbindung fehlt – später nochmal öffnen';}
+}
+function mlTick(){
+  const rest=Math.round((mlAb-(Date.now()+mlOffset))/1000), cd=$('#ml-countdown');
+  if(rest<=0){clearInterval(mlTimer);cd.textContent='wird geladen …';setTimeout(mlLaden,1500);return;}
+  const h=Math.floor(rest/3600),m=Math.floor(rest%3600/60),s=rest%60;
+  cd.textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');
+}
+function mlZeigen(A){
+  mlGeladen=true; clearInterval(mlTimer);
+  $('#ml-zu').hidden=true; $('#ml-offen').hidden=false;
+  const w=$('#ml-text'); w.innerHTML='';
+  A.forEach(x=>{const c=el('div','card');
+    const b=el('span','badge badge--slate');b.textContent=x.teil;
+    const p=el(x.teil==='Überschrift'?'h3':'p');p.textContent=x.text;if(x.teil==='Überschrift')p.style.marginTop='8px';else p.style.marginTop='6px';
+    c.append(b,p);w.appendChild(c);});
+  const s=$('#st5');s.textContent='offen';s.classList.add('ok');
+  $('#k5').innerHTML='<span class="badge badge--sage">freigeschaltet</span>';
 }
 
 /* ============ Reset ============ */
