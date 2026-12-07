@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#3E5668">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kontroll-Kiosk">
+<title>Kontroll-Kiosk · Wasserretter-Infotext – HBG</title>
+<style>
+@font-face{font-family:Andika;font-weight:400;src:url(assets/fonts/andika-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Andika;font-weight:700;src:url(assets/fonts/andika-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Andika;font-weight:400;font-style:italic;src:url(assets/fonts/andika-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:Andika;font-weight:400;unicode-range:U+0100-024F,U+1E00-1EFF;src:url(assets/fonts/andika-latin-ext-400-normal.woff2) format("woff2")}
+@font-face{font-family:Andika;font-weight:700;unicode-range:U+0100-024F,U+1E00-1EFF;src:url(assets/fonts/andika-latin-ext-700-normal.woff2) format("woff2")}
+:root{
+  --col-slate-dark:#2C3D4C;--col-slate:#3E5668;--col-slate-mid:#6A8599;--col-slate-pale:#D0DCE6;--col-slate-ghost:#EEF3F7;
+  --col-rust-dark:#9E4E22;--col-rust:#D97A4A;--col-rust-mid:#EBA882;--col-rust-pale:#F5DDD1;--col-rust-ghost:#FBF0EB;
+  --col-sage-dark:#4D8B3F;--col-sage:#7DBB6F;--col-sage-pale:#DDF0D8;--col-sage-ghost:#F0FAF0;--col-sage-text:#2D5C25;
+  --col-warning:#C17B00;--col-warning-pale:#FFF3CC;--col-warning-text:#5C4400;
+  --col-error:#C0392B;--col-error-pale:#FDECEA;--col-error-text:#7A1B14;
+  --col-bg:#F5F4F1;--col-white:#FFFFFF;--col-text:#1E2A35;--col-text-muted:#5A6A78;--col-border:#D4D0C8;
+  --col-disabled-bg:#EBEBEA;--col-disabled-text:#7A7672;--col-focus:#3E5668;--col-shadow:rgba(62,86,104,.10);
+  --text-xs:.78rem;--text-sm:.9rem;--text-base:1.05rem;--text-md:1.2rem;--text-lg:1.44rem;--text-xl:1.728rem;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Andika,-apple-system,"Helvetica Neue",Arial,sans-serif;background:var(--col-bg);color:var(--col-text);font-size:var(--text-base);line-height:1.55;min-height:100vh;display:flex;flex-direction:column}
+:focus-visible{outline:3px solid var(--col-focus);outline-offset:3px;border-radius:4px}
+header{background:var(--col-slate);color:#fff;padding:12px 0}
+.container{max-width:980px;margin:0 auto;padding:0 28px;width:100%}
+.kopf{display:flex;justify-content:space-between;align-items:center;gap:16px}
+header h1{font-size:var(--text-xl);line-height:1.2}
+.header-meta{font-size:var(--text-xs);color:var(--col-slate-pale);text-transform:uppercase;letter-spacing:.06em}
+.wm{font-size:var(--text-lg);font-weight:700;white-space:nowrap}.wm span{font-size:var(--text-sm);color:var(--col-rust-mid);margin-left:5px}
+nav.tabs{background:var(--col-white);border-bottom:1px solid var(--col-border);position:sticky;top:0;z-index:5}
+nav.tabs .container{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+.tab{font:700 var(--text-sm) inherit;font-family:inherit;color:var(--col-slate);background:transparent;border:2px solid transparent;border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.tab:hover{background:var(--col-slate-ghost)}
+.tab[aria-selected=true]{border-color:var(--col-slate);background:var(--col-slate-ghost)}
+.tab .st{font-size:var(--text-xs);border-radius:99px;padding:1px 8px;background:var(--col-slate-pale);color:var(--col-slate)}
+.tab .st.ok{background:var(--col-sage-pale);color:var(--col-sage-text)}
+main{flex:1;padding:22px 0 60px}
+section.station{display:none}section.station.an{display:block}
+h2{font-size:var(--text-xl);color:var(--col-slate-dark);line-height:1.25;margin-bottom:4px}
+h3{font-size:var(--text-md);color:var(--col-slate-dark);margin-bottom:8px}
+.lead{color:var(--col-text-muted);margin-bottom:18px}
+.card{background:var(--col-white);border-radius:12px;padding:18px 22px;margin-bottom:14px;box-shadow:0 2px 8px var(--col-shadow)}
+.card.task{border-left:5px solid var(--col-rust)}
+.badge{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:var(--text-xs);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.badge--slate{background:var(--col-slate-pale);color:var(--col-slate)}
+.badge--rust{background:var(--col-rust-pale);color:var(--col-rust-dark)}
+.badge--sage{background:var(--col-sage-pale);color:var(--col-sage-text)}
+.badge--warn{background:var(--col-warning-pale);color:var(--col-warning-text)}
+.btn{font-family:inherit;font-size:var(--text-base);font-weight:700;border-radius:8px;padding:9px 20px;min-height:44px;min-width:44px;cursor:pointer;transition:background .2s}
+.btn-primary{background:var(--col-rust-dark);color:#fff;border:none}.btn-primary:hover{background:#B55E2A}
+.btn-success{background:var(--col-sage-dark);color:#fff;border:none}.btn-success:hover{background:#3D7032}
+.btn-secondary{background:transparent;color:var(--col-slate);border:2px solid var(--col-slate)}.btn-secondary:hover{background:var(--col-slate-ghost)}
+.btn:disabled{background:var(--col-disabled-bg);color:var(--col-disabled-text);border-color:var(--col-disabled-bg);cursor:not-allowed}
+input,select{font-size:1rem;font-family:inherit;padding:9px 12px;border:2px solid var(--col-border);border-radius:8px;background:#fff;color:var(--col-text);min-height:44px}
+input:focus-visible,select:focus-visible{outline:none;border-color:var(--col-slate);box-shadow:0 0 0 3px var(--col-slate-pale)}
+input[type=number]{width:96px}
+.fb{margin-top:12px;border-radius:0 8px 8px 0;padding:10px 14px;font-size:var(--text-sm)}
+.fb[hidden]{display:none}
+.fb.richtig{background:var(--col-sage-pale);border-left:4px solid var(--col-sage-dark);color:var(--col-sage-text)}
+.fb.richtig::before{content:"✓ ";font-weight:700}
+.fb.falsch{background:var(--col-error-pale);border-left:4px solid var(--col-error);color:var(--col-error-text)}
+.fb.falsch::before{content:"✗ ";font-weight:700}
+.fb.tipp{background:var(--col-slate-pale);border-left:4px solid var(--col-slate-mid);color:var(--col-text)}
+.fb.tipp::before{content:"ℹ ";font-weight:700;color:var(--col-slate)}
+.fb.warn{background:var(--col-warning-pale);border-left:4px solid var(--col-warning);color:var(--col-warning-text)}
+.fb.warn::before{content:"⚠ ";font-weight:700}
+.progress{height:10px;background:var(--col-slate-pale);border-radius:5px;overflow:hidden;margin:6px 0 4px}
+.progress i{display:block;height:100%;width:0;background:var(--col-rust);border-radius:5px;transition:width .4s}
+.progress i.voll{background:var(--col-sage)}
+.plabel{display:flex;justify-content:space-between;font-size:var(--text-sm);color:var(--col-text-muted)}
+
+/* Start */
+.hinweis{background:var(--col-white);border-left:6px solid var(--col-rust);border-radius:0 12px 12px 0;padding:16px 20px;margin-bottom:18px;box-shadow:0 2px 8px var(--col-shadow)}
+.kacheln{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.kachel{all:unset;cursor:pointer;background:var(--col-white);border-radius:14px;padding:18px 20px;box-shadow:0 2px 8px var(--col-shadow);display:grid;grid-template-columns:52px 1fr;gap:4px 16px;border:2px solid transparent;font-family:inherit}
+.kachel:hover{border-color:var(--col-slate-pale)}
+.kachel:focus-visible{outline:3px solid var(--col-focus);outline-offset:3px}
+.kachel .kn{grid-row:span 3;width:52px;height:52px;border-radius:50%;background:var(--col-slate);color:#fff;display:grid;place-items:center;font-size:1.6rem;font-weight:700}
+.kachel b{font-size:var(--text-md);color:var(--col-slate-dark)}
+.kachel .wann{font-size:var(--text-sm);color:var(--col-rust-dark);font-weight:700}
+.kachel .was{font-size:var(--text-sm);color:var(--col-text-muted)}
+.kachel .kst{grid-column:2;margin-top:6px}
+
+/* Fakten-Check */
+.frage .fkopf{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:6px}
+.frage .fq{font-weight:700;font-size:var(--text-md)}
+.frage .eingabe{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.optionen{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.opt{font-family:inherit;font-size:var(--text-base);text-align:left;background:#fff;color:var(--col-text);border:2px solid var(--col-border);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.opt::before{content:"";flex:none;width:20px;height:20px;margin-top:3px;border:2px solid var(--col-slate-mid);border-radius:50%}
+.opt.multi::before{border-radius:5px}
+.opt[aria-pressed=true]{border-color:var(--col-slate);background:var(--col-slate-ghost)}
+.opt[aria-pressed=true]::before{background:var(--col-slate);box-shadow:inset 0 0 0 3px #fff}
+.aktionen{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.frage.ok{border-left:5px solid var(--col-sage-dark)}
+.frage.fehlt{border-left:5px solid var(--col-warning)}
+.frage.ok .eingabe, .frage.ok .optionen{opacity:.8}
+
+/* Inhalts-Check */
+.check{display:flex;gap:12px;align-items:flex-start;padding:9px 6px;border-bottom:1px solid var(--col-slate-ghost);cursor:pointer}
+.check:last-of-type{border:none}
+.check input{flex:none;width:24px;height:24px;min-height:0;margin-top:2px;accent-color:var(--col-sage-dark)}
+.check .wo{display:none;margin-left:8px}
+.ausgewertet .check input:not(:checked)~span .wo{display:inline-flex}
+.teilerg{margin-top:10px}
+.ehrlich{font-size:var(--text-sm);color:var(--col-text-muted);margin-bottom:14px}
+
+/* Sprach-Check */
+.pruef{display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center;padding:12px 0;border-bottom:1px solid var(--col-slate-ghost)}
+.pruef:last-child{border:none}
+.pruef .pt b{display:block}
+.pruef .pt small{color:var(--col-text-muted);font-size:var(--text-sm);display:block;margin-top:2px}
+.jn{display:flex;gap:8px}
+.jn button{font-family:inherit;font-weight:700;font-size:var(--text-sm);min-height:44px;padding:6px 14px;border-radius:8px;border:2px solid var(--col-border);background:#fff;color:var(--col-text);cursor:pointer}
+.jn button.ja[aria-pressed=true]{background:var(--col-sage-pale);border-color:var(--col-sage-dark);color:var(--col-sage-text)}
+.jn button.nein[aria-pressed=true]{background:var(--col-warning-pale);border-color:var(--col-warning);color:var(--col-warning-text)}
+.zitat{background:var(--col-slate-ghost);border-radius:8px;padding:10px 14px;margin:8px 0;font-style:italic}
+
+/* Plan */
+.baustelle{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:10px;border:2px solid var(--col-border);background:#fff;margin-bottom:8px;cursor:pointer}
+.baustelle input{flex:none;width:24px;height:24px;min-height:0;margin-top:2px;accent-color:var(--col-rust-dark)}
+.baustelle small{display:block;color:var(--col-text-muted);font-size:var(--text-sm)}
+.baustelle.gewaehlt{border-color:var(--col-rust);background:var(--col-rust-ghost)}
+.planliste{counter-reset:p;display:flex;flex-direction:column;gap:12px}
+.planpunkt{display:grid;grid-template-columns:44px 1fr auto;gap:14px;align-items:center;background:#fff;border-radius:12px;padding:14px 16px;border-left:6px solid var(--col-rust);box-shadow:0 2px 8px var(--col-shadow)}
+.planpunkt .pn{width:40px;height:40px;border-radius:50%;background:var(--col-rust-dark);color:#fff;display:grid;place-items:center;font-weight:700}
+.planpunkt.erledigt{border-left-color:var(--col-sage-dark);opacity:.75}
+.planpunkt.erledigt .pn{background:var(--col-sage-dark)}
+.planpunkt.erledigt b{text-decoration:line-through}
+.leer{color:var(--col-text-muted);font-style:italic}
+.fuss{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:26px;font-size:var(--text-sm);color:var(--col-text-muted)}
+.weiter{display:flex;justify-content:flex-end;margin-top:18px}
+@media (max-width:700px){.kacheln{grid-template-columns:1fr}.container{padding:0 16px}.pruef{grid-template-columns:1fr}}
+@media print{nav.tabs,.fuss,.aktionen,.weiter,button{display:none!important}section.station{display:none!important}#s4{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="container kopf">
+    <div>
+      <h1>Kontroll-Kiosk · Wasserretter</h1>
+      <div class="header-meta">HBG Dortmund · Deutsch · Grundkurs 10 · Kompetenz-Check A, S. 88</div>
+    </div>
+    <div class="wm">HBG<span>SRL</span></div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Stationen">
+  <div class="container" role="tablist">
+    <button class="tab" role="tab" data-s="s0">Start</button>
+    <button class="tab" role="tab" data-s="s1">① Fakten <span class="st" id="st1">0/14</span></button>
+    <button class="tab" role="tab" data-s="s2">② Inhalt <span class="st" id="st2">–</span></button>
+    <button class="tab" role="tab" data-s="s3">③ Sprache <span class="st" id="st3">–</span></button>
+    <button class="tab" role="tab" data-s="s4">④ Mein Plan</button>
+  </div>
+</nav>
+
+<main><div class="container">
+
+<!-- ================= START ================= -->
+<section class="station" id="s0">
+  <h2>Prüfe deinen Infotext selbst</h2>
+  <p class="lead">Thema: Einsatz als Wasserretter bei der DLRG – Text für „School’s out“</p>
+  <div class="hinweis"><b>So funktioniert der Kiosk:</b> Er zeigt dir <b>keine Musterlösung</b>. Er sagt dir, ob deine Angaben zum Material passen, was noch fehlt und wo du nachlesen kannst. Deine Antworten bleiben auf diesem Gerät gespeichert.</div>
+  <div class="kacheln">
+    <button class="kachel" data-go="s1"><span class="kn">1</span><b>Fakten-Check</b><span class="wann">nach Aufgabe 1 (Schreibplan)</span><span class="was">Stimmen meine Zahlen und Angaben?</span><span class="kst" id="k1"></span></button>
+    <button class="kachel" data-go="s2"><span class="kn">2</span><b>Inhalts-Check</b><span class="wann">nach Aufgabe 2 (Text)</span><span class="was">Habe ich alle Teilaufgaben bearbeitet?</span><span class="kst" id="k2"></span></button>
+    <button class="kachel" data-go="s3"><span class="kn">3</span><b>Sprach-Check</b><span class="wann">Aufgabe 3 (Überarbeiten)</span><span class="was">Klingt mein Text wie ein Informationstext?</span><span class="kst" id="k3"></span></button>
+    <button class="kachel" data-go="s4"><span class="kn">4</span><b>Mein Überarbeitungsplan</b><span class="wann">Aufgabe 3 (Überarbeiten)</span><span class="was">Meine drei wichtigsten Baustellen</span><span class="kst" id="k4"></span></button>
+  </div>
+</section>
+
+<!-- ================= STATION 1 ================= -->
+<section class="station" id="s1">
+  <h2>① Fakten-Check</h2>
+  <p class="lead">Trage ein, was in <b>deinem Schreibplan</b> (oder Text) steht. Der Kiosk prüft es am Material. Fehlt die Angabe bei dir? Dann tippe auf „Steht bei mir nicht“.</p>
+  <div class="plabel"><span>geprüft und richtig: <b id="f-ok">0</b> von 14</span><span id="f-fehlt"></span></div>
+  <div class="progress"><i id="f-bar"></i></div>
+  <div id="fragen" style="margin-top:14px"></div>
+  <div class="weiter"><button class="btn btn-primary" data-go="s2">Weiter zu Station 2 →</button></div>
+</section>
+
+<!-- ================= STATION 2 ================= -->
+<section class="station" id="s2">
+  <h2>② Inhalts-Check</h2>
+  <p class="lead">Lies deinen Text Absatz für Absatz. Hake nur ab, was <b>wirklich</b> in deinem Text steht.</p>
+  <p class="ehrlich">Tipp: Mach im Heft an jede gefundene Stelle ein kleines Bleistift-Häkchen. Dann bist du sicher.</p>
+  <div id="inhalt"></div>
+  <div class="aktionen" style="justify-content:flex-end"><button class="btn btn-success" id="i-auswerten">Auswerten</button></div>
+  <div id="i-gesamt" class="fb" hidden role="status" aria-live="polite"></div>
+  <div class="weiter"><button class="btn btn-primary" data-go="s3">Weiter zu Station 3 →</button></div>
+</section>
+
+<!-- ================= STATION 3 ================= -->
+<section class="station" id="s3">
+  <h2>③ Sprach-Check</h2>
+  <p class="lead">Teil A: Prüfe deinen Text mit den Prüf-Aufträgen. Teil B: Trainiere in der Satz-Werkstatt.</p>
+  <div class="card">
+    <h3>A · Prüf-Aufträge für deinen Text</h3>
+    <div id="pruefliste"></div>
+  </div>
+  <h3 style="margin-top:22px">B · Satz-Werkstatt: Welcher Satz passt in einen Infotext?</h3>
+  <div id="werkstatt"></div>
+  <div class="weiter"><button class="btn btn-primary" data-go="s4">Weiter zu meinem Plan →</button></div>
+</section>
+
+<!-- ================= STATION 4 ================= -->
+<section class="station" id="s4">
+  <h2>④ Mein Überarbeitungsplan</h2>
+  <p class="lead">Hier sammelt der Kiosk, was in Station 1 bis 3 noch nicht gepasst hat. Wähle bis zu <b>drei</b> Baustellen, die du jetzt angehst.</p>
+  <div class="card">
+    <h3>Gefundene Baustellen</h3>
+    <div id="baustellen"></div>
+  </div>
+  <div class="card task">
+    <h3>Meine Baustellen für Aufgabe 3</h3>
+    <div class="planliste" id="planliste"></div>
+  </div>
+  <div class="card">
+    <h3>Zum Schluss</h3>
+    <p>Wenn alle Baustellen erledigt sind: Prüfe Rechtschreibung und Zeichensetzung mit der <b>Checkliste auf S. 87</b>. Zeige diesen Plan der Lehrkraft, wenn sie danach fragt.</p>
+  </div>
+</section>
+
+<div class="fuss">
+  <span>Die Antworten sind nur auf diesem Gerät gespeichert.</span>
+  <button class="btn btn-secondary" id="reset">Alles löschen</button>
+</div>
+</div></main>
+
+<script>
+/* ============ Daten ============ */
+const KEY='hbg_gk10_wasserretter_v1';
+const FRAGEN=[
+ {id:'zeit',teil:'Einleitung',q:'Wann gibt es den Wasserrettungsdienst?',typ:'monate',ok:['Mai','September'],
+  h1:'Schau noch einmal in M1 (erster Satz) oder M3.',h2:'M1, erster Satz: Dort stehen zwei Monate. Ist es bei dir genau dieser Zeitraum?',
+  r:'Der Zeitraum stimmt.'},
+ {id:'orte',teil:'Einleitung',q:'Wo sind die Rettungsschwimmer im Einsatz?',typ:'einzel',opts:['an Nordsee und Ostsee','nur an der Ostsee','an Nordsee, Ostsee und Bodensee','an allen deutschen Seen und Flüssen'],ok:[0],
+  h1:'Schau dir die Karte M5 an und lies den Anfang von M2.',h2:'In M5 sind zwei Küsten zu sehen. M2 nennt sie im ersten Satz.',
+  r:'Richtig. Für Leser ohne Karte kannst du Beispiele nennen (Inseln, Bundesländer aus M5).'},
+ {id:'uhr',teil:'Aufgaben',q:'Zu welchen Uhrzeiten läuft der Dienst?',typ:'zahlen',labels:['von','bis'],einheit:'Uhr',ok:[9,18],
+  h1:'Lies in M1 nach – im zweiten Absatz.',h2:'M1, zweiter Absatz, erster Satz.',
+  r:'Die Dienstzeit stimmt.'},
+ {id:'kraefte',teil:'Einleitung',q:'M2 und M3 nennen unterschiedliche Zahlen zu den Einsatzkräften. Wie gehst du damit um?',typ:'mehr',opts:['Ich nehme die Zahl aus M2 – die steht zuerst.','Ich nenne die Zahl mit dem Jahr, so wie M3 es tut.','Ich schreibe allgemeiner, z. B. „mehrere Tausend“ – das passt zu beiden.','Ich rechne einen Durchschnitt aus und nenne den.'],ok:[1,2],
+  h1:'Prüfe: Welche Angabe ist sicher belegt? Man darf nichts erfinden.',h2:'Zwei Antworten sind richtig. Ein Durchschnitt steht in keinem Material.',
+  r:'Genau. Bei widersprüchlichen Zahlen: belegen (mit Jahr) oder vorsichtig formulieren.'},
+ {id:'alter',teil:'Voraussetzungen',q:'Wie alt muss man mindestens sein?',typ:'zahl',einheit:'Jahre',ok:[16],
+  h1:'Lies den letzten Absatz von M1.',h2:'M1, letzter Absatz, erster Satzteil („Wenn du …“).',
+  r:'Das Mindestalter stimmt.'},
+ {id:'abzeichen',teil:'Voraussetzungen',q:'Welches Rettungsschwimmabzeichen braucht man?',typ:'einzel',opts:['Bronze','Silber','Gold','Es reicht das Seepferdchen.'],ok:[1],
+  h1:'Lies M1 (letzter Absatz) und M4.',h2:'Das Abzeichen steht in M1 und im zweiten Spiegelstrich von M4.',
+  r:'Stimmt. Erkläre die Abkürzung DRSA, falls du sie benutzt.'},
+ {id:'abzalter',teil:'Voraussetzungen',q:'Wie alt darf das Rettungsschwimmabzeichen höchstens sein?',typ:'zahl',einheit:'Jahre',ok:[2],
+  h1:'Diese Angabe steht nicht in M1. Schau in M4.',h2:'M4, zweiter Spiegelstrich. Verwechsle das nicht mit dem Erste-Hilfe-Kurs!',
+  r:'Richtig – und das ist eine andere Zahl als beim Erste-Hilfe-Kurs.'},
+ {id:'eh',teil:'Voraussetzungen',q:'Wie alt darf der Erste-Hilfe-Lehrgang höchstens sein?',typ:'zahl',einheit:'Jahre',ok:[3],
+  h1:'Lies den letzten Absatz von M1 ganz genau.',h2:'M1, letzter Absatz. Achtung: In M4 geht es um das Abzeichen, nicht um Erste Hilfe.',
+  r:'Genau gelesen! Viele verwechseln das mit der Angabe zum Abzeichen.'},
+ {id:'dauer',teil:'Voraussetzungen',q:'Wie lange muss man sich in der Hauptsaison mindestens verpflichten?',typ:'zahl',einheit:'Tage',ok:[14],
+  h1:'Schau in M4 (erster Spiegelstrich) und M3.',h2:'M4, erster Spiegelstrich. Wichtig ist auch das Wort davor: Die Tage müssen …',
+  r:'Stimmt. Hast du auch „aufeinanderfolgend“ / „am Stück“ geschrieben? Sonst ist die Info ungenau.'},
+ {id:'mitbringen',teil:'Voraussetzungen',q:'Was muss man selbst mitbringen?',typ:'einzel',opts:['ein Fernglas','eine Schnorchelausrüstung','ein Schlauchboot','einen Erste-Hilfe-Koffer'],ok:[1],
+  h1:'Lies die Liste in M4.',h2:'M4, ungefähr in der Mitte der Liste: „… mitbringen“.',
+  r:'Richtig.'},
+ {id:'unterkunft',teil:'Vorteile',q:'Was kostet die Unterkunft für die Rettungsschwimmer?',typ:'einzel',opts:['Sie ist kostenlos.','Sie ist ermäßigt.','Man muss sie selbst bezahlen.','Das hängt vom Bundesland ab.'],ok:[0],
+  h1:'Schau in M1 („Wir bieten“) und M3.',h2:'M1, erster Punkt unter „Wir bieten“. M3 bestätigt es.',
+  r:'Stimmt. Nicht verwechseln: Ermäßigt ist die Unterbringung von Familienangehörigen (M4).'},
+ {id:'fahrt',teil:'Vorteile',q:'Außerhalb der Hauptsaison: Ab wie vielen Tagen im Einsatz werden die Fahrtkosten voll erstattet?',typ:'zahl',einheit:'Tage',ok:[7],
+  h1:'Diese Bedingung steht im Interview M3.',h2:'M3, Antwort auf die zweite Frage des Reporters.',
+  r:'Richtig. Für die Hauptsaison gilt eine andere Bedingung – steht sie auch korrekt bei dir?'},
+ {id:'geld',teil:'Vorteile',q:'Wie viel Taschengeld gibt es pro Tag?',typ:'zahl',einheit:'Euro',ok:[5],
+  h1:'Das steht ganz am Ende von M3.',h2:'M3, letzter Satz.',
+  r:'Stimmt. Achtung: Laut M3 bekommt das nicht jeder sicher („manch einer“) – formuliere vorsichtig.'},
+ {id:'vers',teil:'Vorteile',q:'Sind die Rettungsschwimmer im Einsatz versichert?',typ:'einzel',opts:['Ja, sie sind gesetzlich unfallversichert.','Nein, das muss jeder selbst regeln.','Nur, wenn sie älter als 18 sind.','Darüber steht nichts im Material.'],ok:[0],
+  h1:'Lies die Liste in M4.',h2:'M4, Spiegelstrich zu den „eingesetzten Rettungsschwimmern“.',
+  r:'Richtig – ein wichtiger Punkt für die Eltern unter deinen Lesern.'}
+];
+const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+
+const INHALT=[
+ {id:'ue',titel:'Überschrift',min:2,items:[['Mein Text hat eine Überschrift.',''],['Sie macht neugierig (Frage, Wortspiel, Aufforderung).',''],['Sie passt zum Thema Wasserrettung.','']]},
+ {id:'ein',titel:'Einleitung: Grundidee und Einsatzorte',min:3,items:[['Wer: die DLRG und was sie ist','M1, M3'],['Was: Rettungsschwimmer sichern die Badestrände','M1, M2'],['Wann: der Zeitraum im Jahr','M1, M3'],['Wo: die Einsatzorte','M2, M5']]},
+ {id:'auf',titel:'Aufgaben vor Ort (Tätigkeiten, Einsatzzeiten)',min:3,items:[['Strand beobachten / Aufsicht','M2'],['Einsätze und Rettungen, z. B. mit dem Boot','M2'],['Erste Hilfe bei Verletzungen','M2'],['„Büroarbeit“: protokollieren, planen, verwalten','M2'],['Einsatzzeiten (Uhrzeit, Dauer)','M1, M3, M4']]},
+ {id:'vor',titel:'Voraussetzungen (Alter, Bescheinigungen)',min:4,items:[['Mindestalter','M1'],['Rettungsschwimmabzeichen (Stufe und wie alt es sein darf)','M1, M4'],['Erste-Hilfe-Kurs (und wie alt er sein darf)','M1'],['Mindestdauer des Einsatzes','M3, M4'],['Kleidung und Ausrüstung','M4'],['Teilnahme an Übungen vor Ort','M4']]},
+ {id:'vt',titel:'Vorteile (Vergütung, Erfahrungen, Chancen)',min:4,items:[['Unterkunft und Verpflegung','M1, M3'],['Fahrtkosten','M1, M3'],['Taschengeld','M1, M3'],['Versicherung','M4'],['Freizeit, Urlaub, Bekanntschaften, Vergünstigungen','M1, M2, M3, M4'],['Erfahrungen und Chancen, z. B. für den Beruf','M2']]},
+ {id:'sch',titel:'Schluss: Empfehlung',min:5,items:[['Interessen: Wen spricht das an?','eigene Idee'],['Charaktereigenschaften: Wie sollte man sein?','eigene Idee, M2'],['Kompetenzen: Was sollte man können?','M1, M4'],['Berufswunsch: Für welche Berufe ist es nützlich?','M2, eigene Idee'],['Meine Empfehlung ist begründet (weil, denn, deshalb).','']]},
+ {id:'mat',titel:'Materialangabe',min:1,items:[['Unter meinem Text stehen die Nummern der genutzten Materialien.','Aufgabenstellung']]}
+];
+
+const PRUEF=[
+ {id:'praes',t:'Präsens',h:'Kreise im zweiten Absatz alle Verben ein. Stehen sie im Präsens?'},
+ {id:'sach',t:'Sachlich im Hauptteil',h:'Suche nach „ich“, „mega“, „cool“ und Ausrufezeichen. Stehen sie höchstens im Schluss?'},
+ {id:'eigen',t:'Eigene Worte',h:'Vergleiche zwei Sätze mit dem Material. Sind fünf oder mehr Wörter am Stück gleich? Dann ist es „Ja“ nur, wenn du umformuliert hast.'},
+ {id:'wir',t:'Keine Wir-Form aus dem Interview',h:'Suche „wir“, „unser“. Hast du Aussagen aus M3 umgeformt („Laut DLRG …“)?'},
+ {id:'begriff',t:'Abkürzungen erklärt',h:'DLRG, DRSA, IRB, WUKOS: Versteht deine Oma, was gemeint ist?'},
+ {id:'abs',t:'Absätze',h:'Hat jede Teilaufgabe einen eigenen Absatz?'},
+ {id:'verb',t:'Abwechslungsreiche Satzanfänge',h:'Beginnen drei Sätze hintereinander gleich („Man …“, „Die …“)? Dann ist es „Noch nicht“.'},
+ {id:'leser',t:'Für Leser ohne Material verständlich',h:'Lies den Text einer Person vor oder stell dir vor, du kennst das Material nicht. Fehlt etwas?'}
+];
+
+const WERK=[
+ {q:'Material M2: Nils erzählt, dass ihm der Dienst so gut gefallen hat, dass er in die DLRG eingetreten ist. Welcher Satz passt?',
+  opts:['„Das hat mir so gut gefallen, dass ich direkt eingetreten bin“, sagt Nils.','Ein 17-jähriger Rettungsschwimmer berichtet, ihm habe der Dienst so gut gefallen, dass er der DLRG beigetreten sei.','Nils fand es voll gut und ist sofort eingetreten.'],ok:1,
+  r:'Indirekte Rede mit Konjunktiv: Du gibst die Aussage wieder, ohne abzuschreiben.',f:['Das ist fast abgeschrieben. Kurze Zitate sind erlaubt – aber ganze Sätze nicht.','„voll gut“ ist Umgangssprache. Ein Infotext ist sachlich.']},
+ {q:'Material M3: „Unsere Einsatzleiter versuchen nach Möglichkeit, den Wunschort zu berücksichtigen.“',
+  opts:['Man kann sich aussuchen, an welchem Strand man arbeitet.','Ich finde es toll, dass man sich den Ort wünschen darf.','Wunschorte werden nach Möglichkeit berücksichtigt.'],ok:2,
+  r:'Genau – und „nach Möglichkeit“ bleibt drin. Sonst stimmt die Info nicht.',f:['Zu absolut: Im Material steht, dass es nur „versucht“ wird.','Das ist deine Meinung – sie gehört höchstens in den Schluss.']},
+ {q:'Welcher Satz ist für Eltern ohne Material verständlich?',
+  opts:['Die Retter fahren mit dem IRB raus.','Bei Notfällen fahren die Rettungsschwimmer mit einem Schlauchboot (IRB) hinaus.','Das IRB ist für Einsätze da.'],ok:1,
+  r:'Die Abkürzung wird erklärt. So versteht es jeder.',f:['„IRB“ versteht niemand ohne Material – und „raus“ ist umgangssprachlich.','Was ist ein IRB? Die Abkürzung muss erklärt werden.']},
+ {q:'In welchen Teil gehört dieser Satz? „Wer gern im Team arbeitet und auch in hektischen Momenten ruhig bleibt, ist hier richtig.“',
+  opts:['Einleitung','Aufgaben vor Ort','Schluss mit Empfehlung'],ok:2,
+  r:'Hier geht es um Charaktereigenschaften – das gehört zur Empfehlung am Schluss.',f:['Die Einleitung erklärt die Grundidee. Hier geht es um Eigenschaften von Menschen.','Der Satz beschreibt keine Tätigkeit, sondern wer dazu passt.']},
+ {q:'Material M3: Außerhalb der Hauptsaison gibt es die Fahrtkosten voll zurück, wenn man mindestens sieben aufeinanderfolgende Tage im Einsatz ist.',
+  opts:['Die Fahrtkosten werden immer bezahlt.','Man bekommt 100 % Fahrtkosten, wenn man sieben Tage da ist.','Wer außerhalb der Hauptsaison mindestens sieben Tage am Stück hilft, bekommt die Fahrtkosten vollständig erstattet.'],ok:2,
+  r:'Alle Bedingungen sind drin: Zeitraum, Dauer, „am Stück“.',f:['Zu ungenau – die Bedingungen fehlen.','Es fehlen „außerhalb der Hauptsaison“ und „am Stück“. Und „da ist“ ist zu locker.']},
+ {q:'Zwei Sätze: „Rettungsschwimmer beobachten den Strand. Rettungsschwimmer leisten Erste Hilfe.“ Welche Verknüpfung ist am besten?',
+  opts:['Rettungsschwimmer beobachten den Strand und Rettungsschwimmer leisten Erste Hilfe.','Neben der Strandaufsicht leisten die Rettungsschwimmer auch Erste Hilfe.','Rettungsschwimmer beobachten den Strand, Erste Hilfe auch.'],ok:1,
+  r:'„Neben …“ verbindet die Infos und vermeidet die Wiederholung.',f:['Die Wiederholung von „Rettungsschwimmer“ bleibt – das klingt holprig.','Der zweite Teil ist kein vollständiger Satz.']}
+];
+
+/* ============ Speicher ============ */
+let D={f:{},i:{},iAus:false,p:{},w:{},plan:[],done:{},tab:'s0'};
+function load(){try{const r=localStorage.getItem(KEY);if(r)D=Object.assign(D,JSON.parse(r));}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){}}
+load();
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+
+/* ============ Tabs ============ */
+function zeige(id){
+  document.querySelectorAll('section.station').forEach(s=>s.classList.toggle('an',s.id===id));
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.s===id));
+  D.tab=id;save(); if(id==='s4')renderPlan(); scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>zeige(t.dataset.s));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>zeige(b.dataset.go));
+
+/* ============ Station 1 ============ */
+function fb(box,typ,text){box.className='fb '+typ;box.textContent=text;box.hidden=false;box.setAttribute('role',typ==='falsch'?'alert':'status');}
+function renderFragen(){
+  const wrap=$('#fragen');wrap.innerHTML='';
+  FRAGEN.forEach((F,n)=>{
+    const st=D.f[F.id]||{v:null,s:null,n:0};
+    const c=el('div','card frage'+(st.s==='ok'?' ok':st.s==='fehlt'?' fehlt':''));
+    c.innerHTML=`<div class="fkopf"><span class="fq">${n+1}. ${F.q}</span><span class="badge badge--slate">${F.teil}</span></div>`;
+    let lese;
+    if(F.typ==='monate'){
+      const e=el('div','eingabe');e.innerHTML='von <select aria-label="Monat von"></select> bis <select aria-label="Monat bis"></select>';
+      e.querySelectorAll('select').forEach((s,k)=>{s.innerHTML='<option value="">–</option>'+MONATE.map(m=>`<option>${m}</option>`).join('');if(st.v)s.value=st.v[k]||'';});
+      c.appendChild(e);lese=()=>[...e.querySelectorAll('select')].map(s=>s.value);
+    }else if(F.typ==='zahl'||F.typ==='zahlen'){
+      const e=el('div','eingabe');const labs=F.labels||[''];
+      e.innerHTML=labs.map((l,k)=>`${l?'<span>'+l+'</span>':''}<input type="number" inputmode="numeric" aria-label="${F.q} ${l}">`).join(' ')+` <span>${F.einheit}</span>`;
+      e.querySelectorAll('input').forEach((i,k)=>{if(st.v)i.value=st.v[k]??'';});
+      c.appendChild(e);lese=()=>[...e.querySelectorAll('input')].map(i=>i.value.trim());
+    }else{
+      const e=el('div','optionen');const multi=F.typ==='mehr';
+      if(multi)c.insertBefore(el('p','klein','<small style="color:var(--col-text-muted)">Mehrere Antworten können richtig sein.</small>'),null);
+      F.opts.forEach((o,k)=>{const b=el('button','opt'+(multi?' multi':''),o);b.type='button';b.setAttribute('aria-pressed',!!(st.v&&st.v.includes(k)));
+        b.onclick=()=>{if(!multi)e.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');};e.appendChild(b);});
+      c.appendChild(e);lese=()=>[...e.querySelectorAll('.opt')].map((b,k)=>b.getAttribute('aria-pressed')==='true'?k:-1).filter(k=>k>=0);
+    }
+    const a=el('div','aktionen');
+    const bp=el('button','btn btn-success','Prüfen');const bf=el('button','btn btn-secondary','Steht bei mir nicht');
+    a.append(bp,bf);c.appendChild(a);
+    const box=el('div','fb');box.hidden=true;box.setAttribute('aria-live','polite');c.appendChild(box);
+    if(st.s==='ok')fb(box,'richtig',F.r);
+    else if(st.s==='falsch')fb(box,'falsch','Das passt nicht zum Material. '+(st.n>=2?F.h2:F.h1));
+    else if(st.s==='fehlt')fb(box,'warn',`Diese Angabe gehört zum Teil „${F.teil}“. ${F.h1} Ergänze sie in deinem Schreibplan und prüfe dann hier.`);
+    bp.onclick=()=>{
+      const v=lese();let ok;
+      if(F.typ==='monate'||F.typ==='zahl'||F.typ==='zahlen'){
+        if(v.some(x=>x===''))return fb(box,'tipp','Trage zuerst ein, was in deinem Schreibplan steht.');
+        ok=v.every((x,k)=>F.typ==='monate'?x===F.ok[k]:Number(String(x).replace(',','.'))===F.ok[k]);
+      }else{
+        if(!v.length)return fb(box,'tipp','Wähle zuerst aus, was in deinem Schreibplan steht.');
+        ok=v.length===F.ok.length&&v.every(k=>F.ok.includes(k));
+        if(!ok&&F.typ==='mehr'&&v.every(k=>F.ok.includes(k))){D.f[F.id]={v,s:'falsch',n:st.n};save();return fb(box,'tipp','Das ist richtig – aber es gibt noch eine weitere passende Antwort.');}
+      }
+      const nn=ok?st.n:(st.n||0)+1;
+      D.f[F.id]={v,s:ok?'ok':'falsch',n:nn};save();
+      c.classList.toggle('ok',ok);c.classList.remove('fehlt');
+      ok?fb(box,'richtig',F.r):fb(box,'falsch','Das passt nicht zum Material. '+(nn>=2?F.h2:F.h1));
+      st.n=nn;status();
+    };
+    bf.onclick=()=>{D.f[F.id]={v:null,s:'fehlt',n:st.n||0};save();c.classList.add('fehlt');c.classList.remove('ok');
+      fb(box,'warn',`Diese Angabe gehört zum Teil „${F.teil}“. ${F.h1} Ergänze sie in deinem Schreibplan und prüfe dann hier.`);status();};
+    wrap.appendChild(c);
+  });
+}
+
+/* ============ Station 2 ============ */
+function renderInhalt(){
+  const wrap=$('#inhalt');wrap.innerHTML='';
+  wrap.classList.toggle('ausgewertet',!!D.iAus);
+  INHALT.forEach(T=>{
+    const c=el('div','card');c.innerHTML=`<h3>${T.titel}</h3>`;
+    T.items.forEach((it,k)=>{
+      const id=T.id+'_'+k;const l=el('label','check');
+      l.innerHTML=`<input type="checkbox" ${D.i[id]?'checked':''}><span>${it[0]}${it[1]?` <span class="wo badge badge--warn">→ ${it[1]}</span>`:''}</span>`;
+      l.querySelector('input').onchange=e=>{D.i[id]=e.target.checked;save();if(D.iAus)auswerten();};
+      c.appendChild(l);
+    });
+    const r=el('div','fb teilerg');r.hidden=true;r.id='ie_'+T.id;c.appendChild(r);
+    wrap.appendChild(c);
+  });
+  if(D.iAus)auswerten();
+}
+function inhaltZahl(T){return T.items.filter((_,k)=>D.i[T.id+'_'+k]).length;}
+function auswerten(){
+  D.iAus=true;save();$('#inhalt').classList.add('ausgewertet');
+  let gut=0;
+  INHALT.forEach(T=>{
+    const n=inhaltZahl(T),box=$('#ie_'+T.id);
+    if(n>=T.min){gut++;fb(box,'richtig',n===T.items.length?'Vollständig.':`${n} von ${T.items.length} – das reicht. Wer mehr will: Ergänze einen der offenen Punkte.`);}
+    else fb(box,'warn',T.id==='sch'?`${n} von ${T.items.length}. Die Aufgabe verlangt alle vier Aspekte und eine Begründung. Ergänze die offenen Punkte.`:`${n} von ${T.items.length} – hier fehlt noch etwas. Die Hinweise zeigen dir, wo du im Material nachlesen kannst.`);
+  });
+  const g=$('#i-gesamt');
+  gut===INHALT.length?fb(g,'richtig','Alle Teile sind da. Weiter zum Sprach-Check!'):fb(g,'tipp',`${gut} von ${INHALT.length} Teilen sind vollständig. Ergänze die gelb markierten Teile in deinem Text.`);
+  status();
+}
+$('#i-auswerten').onclick=auswerten;
+
+/* ============ Station 3 ============ */
+function renderPruef(){
+  const w=$('#pruefliste');w.innerHTML='';
+  PRUEF.forEach(P=>{
+    const r=el('div','pruef');r.innerHTML=`<div class="pt"><b>${P.t}</b><small>${P.h}</small></div>`;
+    const jn=el('div','jn');const ja=el('button','ja','✓ Ja');const ne=el('button','nein','… Noch nicht');
+    [ja,ne].forEach(b=>{b.type='button';});
+    const set=()=>{ja.setAttribute('aria-pressed',D.p[P.id]==='ja');ne.setAttribute('aria-pressed',D.p[P.id]==='nein');};
+    ja.onclick=()=>{D.p[P.id]='ja';save();set();status();};ne.onclick=()=>{D.p[P.id]='nein';save();set();status();};
+    set();jn.append(ja,ne);r.appendChild(jn);w.appendChild(r);
+  });
+}
+function renderWerk(){
+  const w=$('#werkstatt');w.innerHTML='';
+  WERK.forEach((W,n)=>{
+    const c=el('div','card');c.innerHTML=`<p style="font-weight:700;margin-bottom:6px">${n+1}. ${W.q}</p>`;
+    const o=el('div','optionen');const box=el('div','fb');box.hidden=true;box.setAttribute('aria-live','polite');
+    const st=D.w[n];
+    W.opts.forEach((t,k)=>{const b=el('button','opt',t);b.type='button';b.setAttribute('aria-pressed',st&&st.last===k);
+      b.onclick=()=>{o.querySelectorAll('.opt').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+        const ok=k===W.ok;const fi=W.opts.map((_,j)=>j).filter(j=>j!==W.ok).indexOf(k);
+        D.w[n]={last:k,ok:ok||(D.w[n]&&D.w[n].ok)||false,erst:D.w[n]?D.w[n].erst:ok};save();
+        ok?fb(box,'richtig',W.r):fb(box,'falsch',W.f[fi]+' Versuch es nochmal.');status();};
+      o.appendChild(b);});
+    if(st&&st.last!=null){const k=st.last,ok=k===W.ok,fi=W.opts.map((_,j)=>j).filter(j=>j!==W.ok).indexOf(k);ok?fb(box,'richtig',W.r):fb(box,'falsch',W.f[fi]+' Versuch es nochmal.');}
+    c.append(o,box);w.appendChild(c);
+  });
+}
+
+/* ============ Station 4 ============ */
+function baustellen(){
+  const L=[];
+  FRAGEN.forEach(F=>{const s=(D.f[F.id]||{}).s;
+    if(s==='falsch')L.push({id:'f_'+F.id,t:'Angabe prüfen: '+F.q,h:F.h1,q:'Fakten'});
+    if(s==='fehlt')L.push({id:'f_'+F.id,t:'Angabe ergänzen: '+F.q,h:F.h1,q:'Fakten'});});
+  if(D.iAus)INHALT.forEach(T=>{if(inhaltZahl(T)<T.min){
+    const off=T.items.filter((_,k)=>!D.i[T.id+'_'+k]).map(x=>x[0].replace(/:.*$/,'')).slice(0,4).join(' · ');
+    L.push({id:'i_'+T.id,t:'Teil ergänzen: '+T.titel,h:'Offen: '+off,q:'Inhalt'});}});
+  PRUEF.forEach(P=>{if(D.p[P.id]==='nein')L.push({id:'p_'+P.id,t:'Sprache: '+P.t,h:P.h,q:'Sprache'});});
+  return L;
+}
+function renderPlan(){
+  const L=baustellen(),w=$('#baustellen');w.innerHTML='';
+  D.plan=D.plan.filter(id=>L.some(x=>x.id===id));
+  if(!L.length)w.innerHTML='<p class="leer">Noch keine Baustellen gefunden. Bearbeite zuerst Station 1 bis 3 – oder dein Text ist schon richtig gut!</p>';
+  L.forEach(B=>{const l=el('label','baustelle'+(D.plan.includes(B.id)?' gewaehlt':''));
+    l.innerHTML=`<input type="checkbox" ${D.plan.includes(B.id)?'checked':''}><span><span class="badge badge--slate">${B.q}</span> <b>${B.t}</b><small>${B.h}</small></span>`;
+    l.querySelector('input').onchange=e=>{
+      if(e.target.checked){if(D.plan.length>=3){e.target.checked=false;fb(hinweis,'tipp','Höchstens drei Baustellen auf einmal. Erledige erst eine, dann wähle die nächste.');return;}D.plan.push(B.id);}
+      else D.plan=D.plan.filter(x=>x!==B.id);
+      save();renderPlan();};
+    w.appendChild(l);});
+  const hinweis=el('div','fb');hinweis.hidden=true;w.appendChild(hinweis);
+  const p=$('#planliste');p.innerHTML='';
+  if(!D.plan.length)p.innerHTML='<p class="leer">Wähle oben bis zu drei Baustellen aus.</p>';
+  D.plan.forEach((id,n)=>{const B=L.find(x=>x.id===id);const r=el('div','planpunkt'+(D.done[id]?' erledigt':''));
+    r.innerHTML=`<span class="pn">${n+1}</span><span><b>${B.t}</b><br><small style="color:var(--col-text-muted)">${B.h}</small></span>`;
+    const b=el('button',D.done[id]?'btn btn-secondary':'btn btn-success',D.done[id]?'Wieder öffnen':'Erledigt ✓');
+    b.onclick=()=>{D.done[id]=!D.done[id];save();renderPlan();};r.appendChild(b);p.appendChild(r);});
+  status();
+}
+
+/* ============ Status ============ */
+function status(){
+  const ok=FRAGEN.filter(F=>(D.f[F.id]||{}).s==='ok').length, fehlt=FRAGEN.filter(F=>(D.f[F.id]||{}).s==='fehlt').length;
+  $('#f-ok').textContent=ok;$('#f-fehlt').textContent=fehlt?fehlt+' fehlen im Schreibplan':'';
+  const bar=$('#f-bar');bar.style.width=(ok/FRAGEN.length*100)+'%';bar.classList.toggle('voll',ok===FRAGEN.length);
+  const s1=$('#st1');s1.textContent=ok+'/'+FRAGEN.length;s1.classList.toggle('ok',ok===FRAGEN.length);
+  const gut=INHALT.filter(T=>inhaltZahl(T)>=T.min).length;
+  const s2=$('#st2');s2.textContent=D.iAus?gut+'/'+INHALT.length:'–';s2.classList.toggle('ok',D.iAus&&gut===INHALT.length);
+  const ja=PRUEF.filter(P=>D.p[P.id]==='ja').length,w=Object.values(D.w).filter(x=>x&&x.ok).length;
+  const s3=$('#st3');const any=Object.keys(D.p).length||Object.keys(D.w).length;s3.textContent=any?(ja+w)+'/'+(PRUEF.length+WERK.length):'–';s3.classList.toggle('ok',ja+w===PRUEF.length+WERK.length);
+  const k=(id,t,cls)=>{$(id).innerHTML=t?`<span class="badge ${cls}">${t}</span>`:'';};
+  k('#k1',ok?`${ok} von ${FRAGEN.length} richtig`:'',ok===FRAGEN.length?'badge--sage':'badge--rust');
+  k('#k2',D.iAus?`${gut} von ${INHALT.length} Teilen vollständig`:'',gut===INHALT.length?'badge--sage':'badge--rust');
+  k('#k3',any?`${ja+w} von ${PRUEF.length+WERK.length}`:'',ja+w===PRUEF.length+WERK.length?'badge--sage':'badge--rust');
+  const erl=D.plan.filter(id=>D.done[id]).length;
+  k('#k4',D.plan.length?`${erl} von ${D.plan.length} Baustellen erledigt`:'',erl===D.plan.length?'badge--sage':'badge--rust');
+}
+
+/* ============ Reset ============ */
+let resetArm=null;
+$('#reset').onclick=e=>{
+  const b=e.currentTarget;
+  if(!resetArm){b.textContent='Wirklich alles löschen? Nochmal tippen';b.classList.add('btn-primary');b.classList.remove('btn-secondary');resetArm=setTimeout(()=>{resetArm=null;b.textContent='Alles löschen';b.classList.remove('btn-primary');b.classList.add('btn-secondary');},4000);return;}
+  clearTimeout(resetArm);resetArm=null;try{localStorage.removeItem(KEY);}catch(_){}location.reload();
+};
+
+renderFragen();renderInhalt();renderPruef();renderWerk();status();zeige(D.tab||'s0');
+</script>
+</body>
+</html>
