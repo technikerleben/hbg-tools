@@ -135,6 +135,15 @@ input[type=number]{width:96px}
 .leer{color:var(--col-text-muted);font-style:italic}
 .fuss{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:26px;font-size:var(--text-sm);color:var(--col-text-muted)}
 .weiter{display:flex;justify-content:flex-end;margin-top:18px}
+.varwahl{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 12px}
+.varwahl button{font-family:inherit;font-weight:700;font-size:var(--text-base);min-height:48px;padding:6px 16px;border-radius:10px;border:2px solid var(--col-slate);background:#fff;color:var(--col-slate);cursor:pointer;text-align:left;line-height:1.2}
+.varwahl button small{display:block;font-weight:400;font-size:var(--text-xs);color:var(--col-text-muted)}
+.varwahl button[aria-selected=true]{background:var(--col-slate);color:#fff}
+.varwahl button[aria-selected=true] small{color:var(--col-slate-pale)}
+.zwei-spalten{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.zwei-spalten ul{padding-left:20px;font-size:var(--text-sm)}.zwei-spalten li+li{margin-top:4px}
+.zwei-spalten .card.plus{border-top:5px solid var(--col-sage-dark)}
+.zwei-spalten .card.minus{border-top:5px solid var(--col-warning)}
 @media (max-width:700px){.kacheln{grid-template-columns:1fr}.container{padding:0 16px}.pruef{grid-template-columns:1fr}}
 @media print{nav.tabs,.fuss,.aktionen,.weiter,button{display:none!important}section.station{display:none!important}#s4{display:block!important}}
 </style>
@@ -231,7 +240,7 @@ input[type=number]{width:96px}
 <!-- ================= STATION 5 ================= -->
 <section class="station" id="s5">
   <h2>⑤ Musterlösung</h2>
-  <p class="lead">Ein Beispieltext auf Grundlage von M1 bis M5. Er ist <b>eine</b> mögliche Lösung – dein Text darf anders klingen.</p>
+  <p class="lead">Drei Beispieltexte auf Grundlage von M1 bis M5: eine Optimallösung und zwei Beispiele, wie ein „gut“ und ein „ausreichend“ aussehen könnten. Dein Text darf anders klingen.</p>
   <div id="ml-zu" class="card" style="text-align:center">
     <p style="font-size:3rem;line-height:1" aria-hidden="true">🔒</p>
     <h3 style="margin-top:8px">Noch gesperrt</h3>
@@ -249,7 +258,10 @@ input[type=number]{width:96px}
       </ol>
       <p style="margin-top:8px">Nicht abschreiben: Dein Text bleibt dein Text.</p>
     </div>
+    <div class="varwahl" role="tablist" id="ml-wahl"></div>
+    <div id="ml-hinweis"></div>
     <div id="ml-text"></div>
+    <div class="zwei-spalten" id="ml-bewertung"></div>
   </div>
 </section>
 
@@ -543,7 +555,7 @@ async function mlLaden(){
     const r=await fetch('/api/gk10-loesung?t='+Date.now(),{cache:'no-store'});
     const d=await r.json();
     mlAb=d.ab; mlOffset=d.jetzt-Date.now();
-    if(d.frei&&d.absaetze){mlZeigen(d.absaetze);return;}
+    if(d.frei&&d.varianten){mlZeigen(d.varianten);return;}
     mlTick(); clearInterval(mlTimer); mlTimer=setInterval(mlTick,1000);
   }catch(e){cd.textContent='Verbindung fehlt – später nochmal öffnen';}
 }
@@ -553,16 +565,31 @@ function mlTick(){
   const h=Math.floor(rest/3600),m=Math.floor(rest%3600/60),s=rest%60;
   cd.textContent=(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');
 }
-function mlZeigen(A){
+function mlZeigen(V){
   mlGeladen=true; clearInterval(mlTimer);
   $('#ml-zu').hidden=true; $('#ml-offen').hidden=false;
-  const w=$('#ml-text'); w.innerHTML='';
-  A.forEach(x=>{const c=el('div','card');
-    const b=el('span','badge badge--slate');b.textContent=x.teil;
-    const p=el(x.teil==='Überschrift'?'h3':'p');p.textContent=x.text;if(x.teil==='Überschrift')p.style.marginTop='8px';else p.style.marginTop='6px';
-    c.append(b,p);w.appendChild(c);});
+  const wahl=$('#ml-wahl'); wahl.innerHTML='';
+  V.forEach((v,i)=>{const b=el('button');b.type='button';b.setAttribute('role','tab');
+    b.innerHTML=v.titel+'<small>'+v.kurz+'</small>';b.onclick=()=>mlVariante(V,i);wahl.appendChild(b);});
+  mlVariante(V,0);
   const s=$('#st5');s.textContent='offen';s.classList.add('ok');
   $('#k5').innerHTML='<span class="badge badge--sage">freigeschaltet</span>';
+}
+function mlVariante(V,i){
+  const v=V[i];
+  $('#ml-wahl').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-selected',k===i));
+  const h=$('#ml-hinweis');h.className='fb '+(v.id==='optimal'?'warn':'tipp');h.hidden=false;h.style.marginBottom='14px';h.innerHTML=v.hinweis;
+  const w=$('#ml-text'); w.innerHTML='';
+  v.absaetze.forEach(x=>{const c=el('div','card');
+    const b=el('span','badge badge--slate');b.textContent=x.teil;
+    const p=el(x.teil==='Überschrift'?'h3':'p');p.textContent=x.text;p.style.marginTop=x.teil==='Überschrift'?'8px':'6px';
+    c.append(b,p);w.appendChild(c);});
+  const be=$('#ml-bewertung');be.innerHTML='';
+  if(v.staerken.length){
+    const li=a=>a.map(x=>{const l=el('li');l.textContent=x;return l.outerHTML;}).join('');
+    be.append(el('div','card plus','<h3>✓ Das ist gelungen</h3><ul>'+li(v.staerken)+'</ul>'),
+              el('div','card minus','<h3>⚠ Das fehlt oder ist ungenau</h3><ul>'+li(v.fehlt)+'</ul>'));
+  }
 }
 
 /* ============ Reset ============ */
