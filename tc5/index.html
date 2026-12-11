@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Technik 5 – HBG</title>
+<style>
+:root {
+  --col-slate-dark:  #2C3D4C;
+  --col-slate:       #3E5668;
+  --col-slate-mid:   #6A8599;
+  --col-slate-pale:  #D0DCE6;
+  --col-slate-ghost: #EEF3F7;
+  --col-rust-dark:   #9E4E22;
+  --col-rust:        #D97A4A;
+  --col-rust-pale:   #F5DDD1;
+  --col-sage-dark:   #4D8B3F;
+  --col-sage:        #7DBB6F;
+  --col-sage-pale:   #DDF0D8;
+  --col-bg:          #F5F4F1;
+  --col-white:       #FFFFFF;
+  --col-text:        #1E2A35;
+  --col-text-muted:  #5A6A78;
+  --col-border:      #D4D0C8;
+  --col-focus:       #3E5668;
+  --col-shadow:      rgba(62,86,104,0.10);
+  --text-xs:   0.694rem;
+  --text-sm:   0.833rem;
+  --text-base: 1rem;
+  --text-md:   1.2rem;
+  --text-lg:   1.44rem;
+  --text-xl:   1.728rem;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--col-bg);
+  color: var(--col-text);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+:focus-visible { outline: 3px solid var(--col-focus); outline-offset: 3px; border-radius: 6px; }
+
+header { background: var(--col-slate); color: white; padding: 16px 24px; }
+.container { max-width: 1120px; margin: 0 auto; padding: 0 16px; width: 100%; }
+.head-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+header h1 { font-size: var(--text-xl); font-weight: 800; line-height: 1.15; }
+.header-meta { font-size: var(--text-xs); color: var(--col-slate-pale); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 3px; }
+.hbg-wordmark { display: inline-flex; align-items: flex-end; gap: 5px; }
+.hbg-wordmark__main { font-size: var(--text-lg); font-weight: 800; }
+.hbg-wordmark__sub { font-size: var(--text-sm); color: #EBA882; margin-bottom: 2px; }
+
+main { flex: 1; padding: 22px 0 32px; }
+.intro { color: var(--col-text-muted); font-size: var(--text-base); margin-bottom: 22px; }
+
+.reihe { margin-bottom: 30px; }
+.reihe-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.reihe-icon {
+  flex: 0 0 48px; height: 48px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+}
+.reihe--elektro .reihe-icon { background: var(--col-rust-pale); }
+.reihe--fertigung .reihe-icon { background: var(--col-sage-pale); }
+.reihe-label { font-size: var(--text-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--col-text-muted); }
+.reihe-title { font-size: var(--text-lg); font-weight: 800; color: var(--col-slate-dark); line-height: 1.2; }
+
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+
+.tool {
+  display: flex; flex-direction: column;
+  background: var(--col-white);
+  border-radius: 14px;
+  border-top: 5px solid var(--accent);
+  box-shadow: 0 2px 8px var(--col-shadow);
+  padding: 18px 18px 16px;
+  text-decoration: none; color: inherit;
+  min-height: 190px;
+  transition: transform 0.12s, box-shadow 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.tool:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(62,86,104,0.16); }
+.tool:active { transform: translateY(0) scale(0.99); }
+.reihe--elektro .tool { --accent: var(--col-rust); }
+.reihe--fertigung .tool { --accent: var(--col-sage-dark); }
+.tool-icon { font-size: 2.3rem; line-height: 1; margin-bottom: 10px; }
+.tool-name { font-size: var(--text-md); font-weight: 800; color: var(--col-slate-dark); line-height: 1.2; }
+.tool-desc { font-size: var(--text-sm); color: var(--col-text-muted); margin-top: 6px; flex: 1; }
+.tool-go {
+  margin-top: 12px; align-self: flex-start;
+  font-size: var(--text-sm); font-weight: 700;
+  padding: 7px 14px; border-radius: 999px;
+  background: var(--col-slate-ghost); color: var(--col-slate);
+}
+.tool:hover .tool-go { background: var(--col-slate); color: white; }
+
+footer { font-size: var(--text-xs); color: var(--col-text-muted); text-align: center; padding: 14px 0 22px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container head-row">
+    <div>
+      <h1>Technik 5</h1>
+      <div class="header-meta">HBG Dortmund · WP Technik · Klasse 5 · Simulatoren &amp; digitale Werkzeuge</div>
+    </div>
+    <div class="hbg-wordmark">
+      <span class="hbg-wordmark__main">HBG</span>
+      <span class="hbg-wordmark__sub">SRL</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+    <p class="intro">Hier findest du alle digitalen Werkzeuge für Technik. Tippe auf eine Karte, um sie zu öffnen.</p>
+
+    <section class="reihe reihe--elektro" aria-labelledby="r1">
+      <div class="reihe-head">
+        <div class="reihe-icon" aria-hidden="true">⚡</div>
+        <div>
+          <div class="reihe-label">Themenreihe</div>
+          <h2 class="reihe-title" id="r1">Elektrotechnik I</h2>
+        </div>
+      </div>
+      <div class="grid">
+        <a class="tool" href="../taschenlampe-3d.html">
+          <div class="tool-icon" aria-hidden="true">🔦</div>
+          <div class="tool-name">Taschenlampe 3D</div>
+          <div class="tool-desc">Unsere Taschenlampe von allen Seiten ansehen, auseinanderziehen und die Fertigungsschritte nachverfolgen.</div>
+          <span class="tool-go">Öffnen →</span>
+        </a>
+        <a class="tool" href="../stromkreis-simulator.html">
+          <div class="tool-icon" aria-hidden="true">🔋</div>
+          <div class="tool-name">Einfacher Stromkreis</div>
+          <div class="tool-desc">Den Stromkreis der Taschenlampe verbinden, untersuchen und ausprobieren.</div>
+          <span class="tool-go">Öffnen →</span>
+        </a>
+        <a class="tool" href="../loeten-3d.html">
+          <div class="tool-icon" aria-hidden="true">🔥</div>
+          <div class="tool-name">Löt-Trainer 3D</div>
+          <div class="tool-desc">Lötwerkzeuge kennenlernen, das Löten in der Vorführung ansehen und die Taschenlampe selbst löten.</div>
+          <span class="tool-go">Öffnen →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="reihe reihe--fertigung" aria-labelledby="r2">
+      <div class="reihe-head">
+        <div class="reihe-icon" aria-hidden="true">🪚</div>
+        <div>
+          <div class="reihe-label">Themenreihe</div>
+          <h2 class="reihe-title" id="r2">Fertigungstechnik I</h2>
+        </div>
+      </div>
+      <div class="grid">
+        <a class="tool" href="../bohrmaschine-3d.html">
+          <div class="tool-icon" aria-hidden="true">🛠️</div>
+          <div class="tool-name">Bohrmaschinen-Trainer 3D</div>
+          <div class="tool-desc">Die Tischbohrmaschine erkunden, die richtige Drehzahl üben und sicher bohren lernen.</div>
+          <span class="tool-go">Öffnen →</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>Heinrich-Böll-Gesamtschule Dortmund · WP Technik</footer>
+
+</body>
+</html>
