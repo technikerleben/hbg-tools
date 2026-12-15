@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7A2E12">
+<title>Die Rezept-Küche – Rezepte schreiben üben</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Lernspiel Klasse 3: Vorbereitung auf die Klassenarbeit „Rezepte schreiben“.
+   Jede Station übt ein Kriterium der Checkliste „Rezepte schreiben – Meine Checkliste“.
+   Fortschritt (Kochmützen, Sterne, eigenes Rezept) liegt nur im localStorage des Geräts. */
+:root{color-scheme:light;
+--brick:#7A2E12;--tomato:#C2410C;--butter:#F6C445;--butter-p:#FFF3CF;--cream:#FFF8EC;--paper:#FFFFFF;
+--basil:#2F7D4F;--basil-p:#DDF2E3;--basil-t:#1E5535;--err:#B42318;--err-p:#FDECEA;--err-t:#7A1B14;
+--berry:#2E5A88;--berry-p:#E3EEF9;--ink:#2B2118;--muted:#6B5D50;--line:#EAD9BF;
+--shadow:0 3px 0 rgba(122,46,18,.12),0 10px 24px rgba(122,46,18,.10)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--cream);color:var(--ink);font:19px/1.5 Andika,"Trebuchet MS",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;min-height:100vh}
+h1,h2,h3{font-family:Fredoka,Andika,system-ui,sans-serif;font-weight:600;line-height:1.15}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--berry);outline-offset:3px;border-radius:8px}
+[hidden]{display:none!important}
+
+header{background:var(--brick);color:#fff;border-bottom:6px solid var(--butter)}
+.hin{max-width:1180px;margin:0 auto;padding:10px max(2vw,14px);display:flex;gap:10px 18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .logo{width:50px;height:50px;flex:none;color:var(--brick)}
+header h1{margin:0;font-size:28px}
+header p{margin:0;font-size:14px;color:#FFE3C2}
+.hr{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.14);border-radius:999px;padding:5px 14px;font-size:15px;white-space:nowrap}
+.chip b{font-family:Fredoka;font-size:19px;margin-left:4px}
+.hbtn{background:rgba(255,255,255,.14);border:0;border-radius:999px;color:#fff;padding:7px 14px;font-size:15px;min-height:40px;text-decoration:none;display:inline-flex;align-items:center}
+.hbtn:hover{background:rgba(255,255,255,.24)}
+
+main{max-width:1180px;margin:0 auto;padding:18px max(2vw,14px) 40px}
+
+/* ---------- Startseite ---------- */
+.intro{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--paper);border-radius:24px;box-shadow:var(--shadow);padding:16px 20px;margin-bottom:18px}
+.hats{display:flex;gap:4px}
+.hat{width:38px;height:38px}
+.intro h2{margin:0 0 2px;font-size:24px}
+.intro p{margin:0;color:var(--muted);font-size:17px}
+.rankbar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
+.rankbar i{display:block;height:100%;background:var(--butter);transition:width .5s}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.st{position:relative;background:var(--paper);border:3px solid transparent;border-radius:22px;box-shadow:var(--shadow);padding:14px 14px 12px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:178px;transition:transform .12s}
+.st:hover{transform:translateY(-3px);border-color:var(--line)}
+.st .em{font-size:40px;line-height:1}
+.st .nr{position:absolute;top:10px;right:12px;font-family:Fredoka;color:var(--muted);font-size:15px}
+.st h3{margin:0;font-size:19px}
+.st p{margin:0;font-size:15px;color:var(--muted);line-height:1.3}
+.st .crit{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.tag{font-size:13px;background:var(--butter-p);color:#6B4A00;border-radius:999px;padding:2px 10px}
+.st .won{width:34px;height:34px}
+.stars{color:var(--butter);font-size:17px;letter-spacing:1px;text-shadow:0 1px 0 #a07800}
+.st.fin{grid-column:span 1;background:linear-gradient(160deg,#FFF3CF,#fff);border-color:var(--butter)}
+.foot{margin-top:18px;text-align:center;color:var(--muted);font-size:14px}
+.foot button{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px}
+
+/* ---------- Spielansicht ---------- */
+.play{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.task{background:var(--paper);border-radius:24px;box-shadow:var(--shadow);padding:20px 22px;min-height:420px}
+.tk{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.tk .lbl{font-size:15px;color:var(--muted)}
+.speak{border:0;background:var(--berry-p);color:var(--berry);border-radius:999px;padding:6px 14px;font-size:15px;min-height:42px}
+.task h2{margin:4px 0 12px;font-size:26px}
+.sub{color:var(--muted);margin:-6px 0 14px;font-size:17px}
+.bigtxt{font-size:24px;background:var(--cream);border:2px dashed var(--line);border-radius:16px;padding:14px 18px;margin:0 0 16px;text-align:center}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.opt{background:var(--paper);border:3px solid var(--line);border-radius:16px;padding:12px 14px;min-height:60px;font-size:20px;text-align:center;transition:transform .1s}
+.opt:hover:not(:disabled){border-color:var(--tomato)}
+.opt.ok{background:var(--basil-p);border-color:var(--basil);color:var(--basil-t);font-weight:700}
+.opt.no{background:var(--err-p);border-color:var(--err);color:var(--err-t);text-decoration:line-through;opacity:.8}
+.opt:disabled{cursor:default}
+.fb{margin:16px 0 0;border-radius:14px;padding:10px 14px;font-size:18px;display:flex;gap:10px;align-items:flex-start}
+.fb.r{background:var(--basil-p);color:var(--basil-t)}
+.fb.f{background:var(--err-p);color:var(--err-t)}
+.fb.i{background:var(--butter-p);color:#5c4100}
+.next{display:flex;justify-content:flex-end;margin-top:16px}
+.btn{border:0;border-radius:16px;background:var(--tomato);color:#fff;font-family:Fredoka;font-weight:600;font-size:21px;padding:12px 26px;min-height:56px;box-shadow:0 4px 0 var(--brick)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--brick)}
+.btn.s{background:var(--paper);color:var(--brick);box-shadow:0 0 0 3px var(--line),0 4px 0 var(--line)}
+.btn:disabled{opacity:.45}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.pop{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}100%{transform:none}}
+
+/* Rezeptkarte */
+.card{background:#FFFDF7;border:2px solid var(--line);border-radius:18px;padding:14px 20px;margin:0 0 16px;box-shadow:inset 0 0 0 6px #fff}
+.card h4{font-family:Fredoka;font-size:23px;margin:0 0 8px;color:var(--brick)}
+.card .lh{font-weight:700;font-size:16px;color:var(--muted);margin:8px 0 2px}
+.card ul,.card ol{margin:0;padding-left:26px}
+.card li{margin:2px 0}
+.card .cl{margin:10px 0 0;font-style:italic}
+
+/* Reihenfolge */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.colh{font-size:15px;color:var(--muted);margin:0 0 6px}
+.pile{display:grid;gap:8px}
+.piece{background:var(--butter-p);border:3px solid #F0D58A;border-radius:14px;padding:10px 12px;text-align:left;font-size:18px;min-height:56px}
+.piece:hover{border-color:var(--tomato)}
+.slot{border:3px dashed var(--line);border-radius:14px;padding:10px 12px;min-height:56px;display:flex;gap:10px;align-items:center;font-size:18px;color:var(--muted)}
+.slot.full{border-style:solid;border-color:var(--basil);background:var(--basil-p);color:var(--basil-t)}
+.slot .n{font-family:Fredoka;font-weight:700;width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none;color:var(--brick)}
+
+/* Satzanfänge */
+.srows{display:grid;gap:8px;margin-bottom:14px}
+.srow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-radius:14px;padding:8px 12px;background:var(--cream);font-size:20px}
+.srow.cur{outline:3px solid var(--tomato)}
+.gap{display:inline-block;min-width:150px;border-bottom:3px solid var(--muted);text-align:center;font-weight:700;color:var(--muted)}
+.gap.full{border-color:var(--basil);color:var(--basil-t)}
+.bank{display:flex;gap:10px;flex-wrap:wrap}
+.bank .opt{flex:0 1 auto;min-width:150px}
+
+/* Fehlerdetektiv */
+.words{display:flex;flex-wrap:wrap;gap:8px;font-size:24px;background:var(--cream);border-radius:16px;padding:16px;margin-bottom:12px}
+.w{border:3px solid transparent;background:#fff;border-radius:12px;padding:4px 10px;min-height:50px;font-size:24px}
+.w.sel{border-color:var(--berry);background:var(--berry-p)}
+.w.ok{border-color:var(--basil);background:var(--basil-p)}
+.w.no{border-color:var(--err);background:var(--err-p)}
+.w.miss{border-color:var(--butter);background:var(--butter-p)}
+.w small{display:block;font-size:14px;color:var(--basil-t);line-height:1}
+
+/* Seitenleiste */
+.side{display:grid;gap:12px}
+.box{background:var(--paper);border-radius:22px;box-shadow:var(--shadow);padding:14px 16px}
+.box h3{margin:0 0 6px;font-size:18px}
+.box p{margin:0;font-size:16px;color:var(--muted);line-height:1.35}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:13px;color:#fff;font-family:Fredoka}
+.dot.d{background:var(--basil)}
+.dot.c{background:var(--tomato)}
+.rule{border-left:5px solid var(--butter);background:var(--butter-p);border-radius:10px;padding:8px 10px;font-size:16px;line-height:1.35}
+
+/* Ergebnis */
+.done{text-align:center;padding:30px 20px}
+.done .hat{width:120px;height:120px}
+.done h2{font-size:32px;margin:10px 0 4px}
+.done .stars{font-size:40px}
+.done .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+
+/* Mein Rezept */
+.fin-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+.fld{display:grid;gap:4px;margin-bottom:12px}
+.fld label{font-family:Fredoka;font-weight:600;font-size:18px}
+.fld small{color:var(--muted);font-size:15px}
+.fld input,.fld textarea{border:3px solid var(--line);border-radius:14px;padding:10px 12px;font-size:19px;background:#FFFDF7;width:100%;resize:vertical}
+.fld input:focus,.fld textarea:focus{border-color:var(--tomato);outline:none}
+.hints{display:grid;gap:8px;margin:8px 0 0;padding:0;list-style:none}
+.hints li{background:var(--butter-p);border-radius:12px;padding:8px 12px;font-size:17px}
+.hints li.good{background:var(--basil-p);color:var(--basil-t)}
+table.cl{width:100%;border-collapse:collapse;font-size:16px}
+table.cl th{font-size:13px;color:var(--muted);font-weight:400;padding:4px}
+table.cl td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:middle}
+table.cl td.sec{font-family:Fredoka;font-weight:600;font-size:16px;color:var(--brick);padding-top:12px;border-top:0}
+.tick{width:44px;height:44px;border-radius:10px;border:3px solid var(--line);background:#fff;font-size:22px;line-height:1;display:grid;place-items:center}
+.tick.on.g{border-color:var(--basil);background:var(--basil-p);color:var(--basil-t)}
+.tick.on.u{border-color:var(--tomato);background:var(--err-p);color:var(--err-t)}
+.printcard{display:none}
+
+/* Modal */
+.modal{position:fixed;inset:0;background:rgba(43,33,24,.45);display:grid;place-items:center;padding:20px;z-index:20}
+.mbox{background:#fff;border-radius:22px;max-width:460px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.mbox h3{margin:0 0 8px;font-size:22px}
+.mbox p{margin:0 0 16px;color:var(--muted)}
+.mbox .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+@media (max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.play{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.fin-wrap{grid-template-columns:1fr}}
+@media (max-width:620px){.grid{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.side{grid-template-columns:1fr}.intro{grid-template-columns:1fr}header h1{font-size:23px}.task h2{font-size:22px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  header,.side,.noprint,.fin-wrap{display:none!important}
+  body{background:#fff}
+  .printcard{display:block;font-size:14pt}
+  .printcard h1{font-size:24pt;margin:0 0 10pt}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hin">
+    <div class="brand"><span id="logo"></span><div><h1>Die Rezept-Küche</h1><p>Rezepte schreiben üben · Deutsch Klasse 3</p></div></div>
+    <div class="hr">
+      <span class="chip">Mützen<b id="hatCount">0</b>/7</span>
+      <span class="chip" id="rankChip">Tellerwäscher</span>
+      <button class="hbtn" id="homeBtn" hidden>🏠 Küche</button>
+      <a class="hbtn" href="index.html">← Kinder-Startseite</a>
+    </div>
+  </div>
+</header>
+<main id="app"></main>
+
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <h3 id="mTitle"></h3><p id="mText"></p>
+  <div class="row"><button class="btn s" id="mNo">Abbrechen</button><button class="btn" id="mYes">Ja</button></div>
+</div></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=(a,n)=>shuf(a).slice(0,n);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+const HAT=(on=true)=>`<svg class="hat" viewBox="0 0 64 64" aria-hidden="true"><path d="M17 42c-7 0-12-5-12-11 0-6 5-11 11-11 1-8 8-13 16-13s15 5 16 13c6 0 11 5 11 11 0 6-5 11-12 11z" fill="${on?'#fff':'#F3EADC'}" stroke="${on?'#7A2E12':'#CDBBA2'}" stroke-width="3" ${on?'':'stroke-dasharray="5 4"'}/><path d="M17 42h30v10a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3z" fill="${on?'#F6C445':'#F3EADC'}" stroke="${on?'#7A2E12':'#CDBBA2'}" stroke-width="3" ${on?'':'stroke-dasharray="5 4"'}/>${on?'<path d="M24 22c1-4 4-7 8-8" fill="none" stroke="#F6C445" stroke-width="3" stroke-linecap="round"/>':''}</svg>`;
+
+/* ================= Inhalte ================= */
+/* Rezepte: t Überschrift, z Zutaten, o eindeutige Reihenfolge (Befehlsform), v dieselben Schritte nach einem Satzanfang, a Schlusssatz */
+const R=[
+ {t:'Bunter Obstsalat',e:'🍓',z:['1 Apfel','1 Banane','1 Orange','150 g Joghurt'],
+  o:['Wasche das Obst.','Schneide das Obst in kleine Stücke.','Gib die Stücke in eine Schüssel.','Rühre den Joghurt unter.'],
+  v:['wäschst du das Obst.','schneidest du das Obst in kleine Stücke.','gibst du die Stücke in eine Schüssel.','rührst du den Joghurt unter.'],
+  a:'Guten Appetit!'},
+ {t:'Heißer Kakao',e:'☕',z:['250 ml Milch','2 Teelöffel Kakaopulver','1 Teelöffel Zucker'],
+  o:['Gieße die Milch in einen Topf.','Erwärme die Milch langsam.','Rühre das Kakaopulver ein.','Gieße den Kakao in eine Tasse.'],
+  v:['gießt du die Milch in einen Topf.','erwärmst du die Milch langsam.','rührst du das Kakaopulver ein.','gießt du den Kakao in eine Tasse.'],
+  a:'Tipp: Mit einem Klecks Sahne schmeckt er noch besser.'},
+ {t:'Leckere Pfannkuchen',e:'🥞',z:['200 g Mehl','2 Eier','300 ml Milch','1 Prise Salz','2 Esslöffel Öl'],
+  o:['Gib Mehl und Milch in eine Schüssel.','Verrühre alles zu einem glatten Teig.','Gib etwas Teig in die heiße Pfanne.','Wende den Pfannkuchen nach kurzer Zeit.'],
+  v:['gibst du Mehl und Milch in eine Schüssel.','verrührst du alles zu einem glatten Teig.','gibst du etwas Teig in die heiße Pfanne.','wendest du den Pfannkuchen.'],
+  a:'Lass es dir schmecken!'},
+ {t:'Mein Pausenbrot',e:'🥪',z:['2 Scheiben Brot','1 Teelöffel Butter','1 Scheibe Käse','4 Gurkenscheiben'],
+  o:['Bestreiche das Brot mit Butter.','Lege den Käse auf die Butter.','Lege die Gurkenscheiben auf den Käse.','Lege die zweite Scheibe Brot obendrauf.'],
+  v:['bestreichst du das Brot mit Butter.','legst du den Käse auf die Butter.','legst du die Gurkenscheiben auf den Käse.','legst du die zweite Scheibe Brot obendrauf.'],
+  a:'Viel Spaß in der Pause!'},
+ {t:'Kräuterquark',e:'🌿',z:['250 g Quark','1 Bund Schnittlauch','1 Prise Salz'],
+  o:['Wasche den Schnittlauch.','Schneide den Schnittlauch in feine Röllchen.','Gib die Röllchen in den Quark.','Rühre alles gut um.'],
+  v:['wäschst du den Schnittlauch.','schneidest du den Schnittlauch in feine Röllchen.','gibst du die Röllchen in den Quark.','rührst du alles gut um.'],
+  a:'Tipp: Dazu passen Gurken- und Möhrensticks.'},
+ {t:'Apfel-Müsli',e:'🥣',z:['4 Esslöffel Haferflocken','1 Apfel','150 ml Milch'],
+  o:['Wasche den Apfel.','Schneide den Apfel in kleine Stücke.','Gib Apfelstücke und Haferflocken in eine Schale.','Gieße die Milch darüber.'],
+  v:['wäschst du den Apfel.','schneidest du den Apfel in kleine Stücke.','gibst du Apfelstücke und Haferflocken in eine Schale.','gießt du die Milch darüber.'],
+  a:'Guten Appetit!'}
+];
+const PARTS=['Überschrift','Zutatenliste','Zubereitung','Schlusssatz'];
+const PART_TIP={
+ 'Überschrift':'Die Überschrift ist kurz und verrät, was du kochst oder backst.',
+ 'Zutatenliste':'In der Zutatenliste stehen alle Zutaten mit genauen Mengen.',
+ 'Zubereitung':'Bei der Zubereitung steht, was du tun musst – Schritt für Schritt.',
+ 'Schlusssatz':'Am Ende steht ein Tipp oder ein kurzer Gruß, zum Beispiel „Guten Appetit!“.'};
+
+const GENAU=[['200 g Mehl','etwas Mehl'],['3 Eier','ein paar Eier'],['250 ml Milch','viel Milch'],['2 Esslöffel Zucker','ein bisschen Zucker'],
+ ['100 g Butter','ein Stück Butter'],['1 Banane','Bananen'],['1 Teelöffel Zimt','etwas Zimt'],['4 Scheiben Käse','genug Käse'],['500 g Kartoffeln','einige Kartoffeln'],['1 Liter Wasser','Wasser']];
+const EINHEIT=[
+ {q:'250 ___ Milch',c:'ml',w:['g','Scheiben']},{q:'200 ___ Mehl',c:'g',w:['ml','Tropfen']},
+ {q:'2 ___ Käse',c:'Scheiben',w:['ml','Prisen']},{q:'1 ___ Salz',c:'Prise',w:['Liter','Scheibe']},
+ {q:'4 ___ Haferflocken',c:'Esslöffel',w:['Liter','Scheiben']},{q:'200 ___ Apfelsaft',c:'ml',w:['g','Scheiben']},
+ {q:'250 ___ Quark',c:'g',w:['Scheiben','Prisen']},{q:'1 ___ Schnittlauch',c:'Bund',w:['Liter','Tropfen']}];
+
+const BEFEHL=[
+ ['Ich habe die Äpfel geschnitten.','Schneide die Äpfel.',['Ich schnitt die Äpfel.','Geschnitten die Äpfel.']],
+ ['Mama hat die Milch erwärmt.','Erwärme die Milch.',['Mama erwärmte die Milch.','Die Milch war warm.']],
+ ['Wir haben den Teig gerührt.','Du rührst den Teig.',['Wir rührten den Teig.','Wir haben den Teig gerührt.']],
+ ['Ich habe das Obst gewaschen.','Wasche das Obst.',['Ich wusch das Obst.','Gewaschen das Obst.']],
+ ['Papa hat die Eier aufgeschlagen.','Schlage die Eier auf.',['Papa schlug die Eier auf.','Aufgeschlagen die Eier.']],
+ ['Ich habe den Kakao in die Tasse gegossen.','Gieße den Kakao in die Tasse.',['Ich goss den Kakao in die Tasse.','Gegossen den Kakao.']],
+ ['Wir haben den Kuchen gebacken.','Du backst den Kuchen.',['Wir backten den Kuchen.','Gebacken den Kuchen.']],
+ ['Ich habe Salz dazugegeben.','Gib Salz dazu.',['Ich gab Salz dazu.','Salz war dazugegeben.']],
+ ['Opa hat die Banane geschält.','Schäle die Banane.',['Opa schälte die Banane.','Die Banane wurde geschält.']],
+ ['Ich habe Butter auf das Brot gestrichen.','Du streichst Butter auf das Brot.',['Ich strich Butter auf das Brot.','Butter war auf dem Brot.']]];
+const PRAES=[
+ ['Du rührst den Teig.',['Du hast den Teig gerührt.','Du rührtest den Teig.']],
+ ['Schneide die Gurke in Scheiben.',['Ich habe die Gurke geschnitten.','Die Gurke wurde geschnitten.']],
+ ['Du gießt die Milch in den Topf.',['Du hast die Milch in den Topf gegossen.','Du gossest die Milch in den Topf.']],
+ ['Backe den Kuchen 30 Minuten.',['Wir haben den Kuchen gebacken.','Der Kuchen wurde 30 Minuten gebacken.']]];
+
+const VERBEN=[
+ ['___ die Milch in den Topf.','Gieße',['Schneide','Knete']],
+ ['___ die Kartoffel mit dem Schäler.','Schäle',['Gieße','Rühre']],
+ ['___ den Teig mit den Händen.','Knete',['Gieße','Schäle']],
+ ['___ die Gurke in Scheiben.','Schneide',['Rühre','Streue']],
+ ['___ Zucker über den Kuchen.','Streue',['Schäle','Knete']],
+ ['___ den Teig mit dem Schneebesen glatt.','Rühre',['Schneide','Wasche']],
+ ['___ die Äpfel unter kaltem Wasser.','Wasche',['Knete','Backe']],
+ ['___ den Kuchen 30 Minuten im Ofen.','Backe',['Gieße','Schäle']],
+ ['___ das Brot mit Butter.','Bestreiche',['Knete','Gieße']],
+ ['___ die Kräuter ganz klein.','Hacke',['Gieße','Backe']]];
+const ADJ=[
+ ['Verrühre alles zu einem ___ Teig.','glatten',['lauten','müden']],
+ ['Nimm zwei ___ Bananen.','reife',['traurige','laute']],
+ ['Schneide die Gurke in ___ Scheiben.','dünne',['freche','wütende']],
+ ['Gib alles in eine ___ Schüssel.','große',['fröhliche','müde']],
+ ['Wasche die Äpfel mit ___ Wasser.','kaltem',['frechem','lustigem']],
+ ['Lege die Pfannkuchen auf einen ___ Teller.','warmen',['lauten','traurigen']]];
+
+const SAETZE=['Zuerst wäschst du die Äpfel unter kaltem Wasser.','Danach schneidest du die Banane in dünne Scheiben.',
+ 'Gib den Zucker und das Mehl in eine große Schüssel.','Anschließend rührst du die Milch langsam in den Teig.',
+ 'Zum Schluss streust du etwas Zimt über den Kuchen.','Lass den Kakao kurz abkühlen, bevor du ihn trinkst.',
+ 'Bestreiche das Brot mit Butter und lege eine Scheibe Käse darauf.','Backe die Pfannkuchen in der Pfanne von beiden Seiten.',
+ 'Mit frischen Erdbeeren schmeckt der Quark noch besser.','Wasche die Kräuter und hacke sie mit einem Messer ganz klein.'];
+const NOFLIP=new Set(['du','ihn','sie','es','er','dir','dich','den','der','die','das','dem','und','mit','von','in','im','zu','an','auf','um']);
+const SCHREIB=[['Zutaten','Zuttaten','Zutatn'],['Zubereitung','Zuberaitung','Zubereitunk'],['Rezept','Rezebt','Rezäpt'],['Überschrift','Uberschrift','Überschrifft'],
+ ['Reihenfolge','Reienfolge','Reihenfolke'],['Schüssel','Schüsel','Schüßel'],['Teelöffel','Telöffel','Teelöfel'],['Backofen','Backoffen','Backovfen'],['Esslöffel','Eslöffel','Esslöfel']];
+
+const FUN=['Oh nein! So würde der Kuchen roh in der Tüte landen. 🙈','Hoppla! Erst muss etwas anderes passieren.','Moment! Das kommt noch nicht dran.','Fast! Überlege: Was brauchst du zuerst?'];
+const PRAISE=['Super gemacht!','Lecker – richtig!','Genau so!','Klasse, Küchenprofi!','Richtig!','Prima!'];
+
+/* ================= Stationen ================= */
+function recipeCard(r,skip){
+  let h='<div class="card">';
+  if(skip!=='Überschrift')h+=`<h4>${r.e} ${esc(r.t)}</h4>`;
+  if(skip!=='Zutatenliste')h+=`<div class="lh">Zutaten:</div><ul>${r.z.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  if(skip!=='Zubereitung')h+=`<div class="lh">So geht es:</div><ol>${r.o.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
+  if(skip!=='Schlusssatz')h+=`<p class="cl">${esc(r.a)}</p>`;
+  return h+'</div>';
+}
+const ST=[
+ {id:'bau',em:'🧩',name:'Rezept-Baukasten',desc:'Welcher Teil gehört wohin?',crit:'Aufbau',
+  rule:'Ein Rezept hat vier Teile:<br>1. Überschrift<br>2. Zutatenliste<br>3. Zubereitung<br>4. Schlusssatz (Tipp oder Gruß)',
+  build(){
+    const t=[];
+    pick(R,4).forEach(r=>{
+      const p=rnd(PARTS);let shown;
+      if(p==='Überschrift')shown=`<b>${esc(r.t)}</b>`;
+      else if(p==='Zutatenliste')shown=r.z.map(esc).join('<br>');
+      else if(p==='Zubereitung')shown=esc(rnd(r.o));
+      else shown=esc(r.a);
+      t.push({type:'choice',prompt:'Welcher Teil des Rezepts ist das?',show:shown,opts:PARTS,c:p,tip:PART_TIP[p]});
+    });
+    pick(R,2).forEach(r=>{const p=rnd(PARTS);
+      t.push({type:'choice',prompt:'Hier fehlt ein Teil. Welcher?',html:recipeCard(r,p),opts:PARTS,c:p,tip:PART_TIP[p]})});
+    return shuf(t);
+  }},
+ {id:'menge',em:'⚖️',name:'Mengen-Markt',desc:'Kaufe genau ein: Wie viel brauchst du?',crit:'Zutatenliste',
+  rule:'In die Zutatenliste gehören <b>genaue Mengen</b>: 200 g, 3 Stück, 250 ml.<br>Nicht: etwas, viel, ein paar.',
+  build(){
+    const t=pick(GENAU,3).map(([g,u])=>({type:'choice',prompt:'Welche Zutat ist genau angegeben?',opts:shuf([g,u]),c:g,tip:'Bei „'+u+'“ weiß niemand, wie viel er nehmen soll. Mit einer Zahl ist es genau.'}));
+    pick(EINHEIT,3).forEach(e=>t.push({type:'choice',prompt:'Welche Einheit passt?',show:esc(e.q),opts:shuf([e.c,...e.w]),c:e.c,
+      tip:'g (Gramm) für Mehl, Zucker, Quark · ml (Milliliter) für Milch und Saft · Scheiben, Prise, Bund, Esslöffel für kleine Mengen.'}));
+    return shuf(t);
+  }},
+ {id:'reihe',em:'🌀',name:'Chaos-Küche',desc:'Bringe die Arbeitsschritte in die richtige Reihenfolge.',crit:'Reihenfolge',
+  rule:'Schreibe die Schritte so auf, wie man sie <b>wirklich nacheinander</b> macht. Frage dich: Was muss zuerst passieren?',
+  build(){return pick(R,3).map(r=>({type:'order',prompt:'Tippe die Schritte in der richtigen Reihenfolge an.',r}))}},
+ {id:'befehl',em:'🗣️',name:'Befehls-Werkstatt',desc:'Schreibe in der Gegenwart und sprich die Leser an.',crit:'Präsens + Anrede',
+  rule:'Ein Rezept steht in der <b>Gegenwart</b>.<br>Du schreibst in der <b>Befehlsform</b> (Schneide …) oder mit <b>du</b> (Du schneidest …).',
+  build(){
+    const t=pick(BEFEHL,5).map(([a,c,w])=>({type:'choice',prompt:'So steht es in einem Rezept richtig:',sub:'Dieser Satz steht in der Vergangenheit:',show:esc(a),opts:shuf([c,...w]),c,
+      tip:'Suche den Satz in der Gegenwart mit Befehlsform oder „du“. „hat … geschnitten“ oder „schnitt“ ist Vergangenheit.'}));
+    const [c,w]=rnd(PRAES);
+    t.push({type:'choice',prompt:'Welcher Satz steht in der Gegenwart?',opts:shuf([c,...w]),c,tip:'Gegenwart: Es passiert jetzt. Du rührst … / Rühre …'});
+    return shuf(t);
+  }},
+ {id:'anfang',em:'🎡',name:'Satzanfang-Rad',desc:'Beginne deine Sätze abwechslungsreich.',crit:'Satzanfänge',
+  rule:'Nicht immer „Dann … Dann … Dann …“!<br>Abwechslung: <b>Zuerst</b> · Danach · Dann · Anschließend · Jetzt · <b>Zum Schluss</b>',
+  build(){return pick(R,3).map(r=>({type:'starter',prompt:'Wähle für jeden Schritt einen passenden Satzanfang.',r,bank:['Zuerst',...pick(['Danach','Dann','Anschließend','Jetzt'],r.v.length-2),'Zum Schluss']}))}},
+ {id:'wort',em:'🍲',name:'Wörter-Topf',desc:'Finde treffende Verben und Adjektive.',crit:'Wortschatz',
+  rule:'Statt „mache“ oder „tu“ gibt es genaue Küchen-Verben: schneide, schäle, rühre, knete, gieße …<br>Adjektive beschreiben genau: glatt, reif, dünn.',
+  build(){
+    const t=pick(VERBEN,4).map(([s,c,w])=>({type:'choice',prompt:'Welches Verb passt am besten?',show:esc(s).replace('___','<span class="gap">?</span>'),opts:shuf([c,...w]),c,fill:s,tip:'Stell dir vor, du stehst in der Küche: Was machst du genau mit den Händen?'}));
+    pick(ADJ,2).forEach(([s,c,w])=>t.push({type:'choice',prompt:'Welches Adjektiv passt?',show:esc(s).replace('___','<span class="gap">?</span>'),opts:shuf([c,...w]),c,fill:s,tip:'Das Adjektiv soll das Essen genau beschreiben. Kann ein Teig „müde“ sein?'}));
+    return shuf(t);
+  }},
+ {id:'detektiv',em:'🔎',name:'Fehler-Detektiv',desc:'Finde die Fehler bei Groß- und Kleinschreibung.',crit:'Rechtschreibung',
+  rule:'<b>Groß</b> schreibst du: Nomen (der Apfel, die Milch) und jeden Satzanfang.<br>Verben und Adjektive schreibst du <b>klein</b>.',
+  build(){
+    const t=pick(SAETZE,3).map(s=>{
+      const tok=s.split(' ').map(w=>{const m=w.match(/^(.+?)([.,!?:]?)$/);return{w:m[1],p:m[2]}});
+      const cand=tok.map((x,i)=>i).filter(i=>tok[i].w.length>2&&!NOFLIP.has(tok[i].w.toLowerCase()));
+      const fl=new Set(pick(cand,Math.random()<.5?2:3));
+      tok.forEach((x,i)=>{x.ok=x.w;if(fl.has(i)){const f=x.w[0];x.w=(f===f.toUpperCase()?f.toLowerCase():f.toUpperCase())+x.w.slice(1)}});
+      return{type:'detect',prompt:'Tippe alle Wörter an, die falsch geschrieben sind.',tok,wrong:fl};
+    });
+    pick(SCHREIB,3).forEach(([c,...w])=>t.push({type:'choice',prompt:'Welches Wort ist richtig abgeschrieben?',opts:shuf([c,...w]),c,tip:'Schau Buchstabe für Buchstabe genau hin – so wie beim Abschreiben aus der Aufgabe.'}));
+    return t;
+  }}
+];
+const RANKS=[[0,'Tellerwäscher'],[1,'Küchenhilfe'],[3,'Beikoch'],[5,'Koch'],[7,'Chefkoch']];
+
+/* ================= Zustand ================= */
+const KEY='hbg-rezept-kueche-v1';
+let S={hats:{},stars:{},rez:{t:'',z:'',s:'',a:''},chk:{}};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r)S=Object.assign(S,r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const hatN=()=>ST.filter(s=>S.hats[s.id]).length;
+const rank=()=>RANKS.filter(r=>hatN()>=r[0]).pop()[1];
+function head(){$('#hatCount').textContent=hatN();$('#rankChip').textContent='👨‍🍳 '+rank()}
+
+let G=null; // laufende Runde
+
+/* ================= Startseite ================= */
+function home(){
+  speechSynthesis&&speechSynthesis.cancel();
+  G=null;head();$('#homeBtn').hidden=true;
+  const n=hatN();const nextR=RANKS.find(r=>r[0]>n);
+  $('#app').innerHTML=`
+  <section class="intro">
+    <div class="hats" aria-label="${n} von 7 Kochmützen">${ST.map(s=>HAT(!!S.hats[s.id])).join('')}</div>
+    <div><h2>${n===7?'Du bist Chefkoch! 🎉':'Werde Chefkoch!'}</h2>
+    <p>${n===7?'Alle Mützen gesammelt. Schreibe jetzt dein eigenes Rezept – wie in der Klassenarbeit.':'Jede Station übt einen Punkt deiner Checkliste. Für jede Station bekommst du eine Kochmütze.'+(nextR?` Noch ${nextR[0]-n} bis „${nextR[1]}“.`:'')}</p>
+    <div class="rankbar"><i style="width:${n/7*100}%"></i></div></div>
+  </section>
+  <section class="grid">
+    ${ST.map((s,i)=>`<button class="st" data-i="${i}"><span class="nr">${i+1}</span><span class="em" aria-hidden="true">${s.em}</span><h3>${s.name}</h3><p>${s.desc}</p>
+      <span class="crit"><span class="tag">${s.crit}</span>${S.hats[s.id]?`<span title="${S.stars[s.id]} Sterne"><span class="stars">${'★'.repeat(S.stars[s.id]||1)}</span></span>`:''}</span></button>`).join('')}
+    <button class="st fin" id="finBtn"><span class="nr">★</span><span class="em" aria-hidden="true">📝</span><h3>Mein Chefkoch-Rezept</h3><p>Schreibe dein eigenes Rezept und prüfe es mit der Checkliste.</p><span class="crit"><span class="tag">Klassenarbeit üben</span></span></button>
+  </section>
+  <p class="foot noprint">Dein Fortschritt bleibt nur auf diesem Gerät gespeichert. <button id="wipe">Alles zurücksetzen</button></p>`;
+  document.querySelectorAll('.st[data-i]').forEach(b=>b.onclick=()=>start(+b.dataset.i));
+  $('#finBtn').onclick=finale;
+  $('#wipe').onclick=()=>ask('Alles zurücksetzen?','Alle Mützen, Sterne und dein eigenes Rezept werden gelöscht.','Ja, löschen',()=>{S={hats:{},stars:{},rez:{t:'',z:'',s:'',a:''},chk:{}};save();home()});
+  scrollTo(0,0);
+}
+
+/* ================= Runde ================= */
+function start(i){
+  const st=ST[i];G={i,st,tasks:st.build(),k:0,err:0,res:[]};
+  $('#homeBtn').hidden=false;task();
+}
+function frame(inner){
+  const st=G.st;
+  $('#app').innerHTML=`<div class="play">
+    <section class="task" id="task">${inner}</section>
+    <aside class="side">
+      <div class="box"><h3>${st.em} ${st.name}</h3><div class="rule">${st.rule}</div></div>
+      <div class="box"><h3>Aufgaben</h3><div class="dots">${G.tasks.map((t,j)=>`<span class="dot ${j<G.k?(G.res[j]?'d':'c'):''}">${j<G.k?(G.res[j]?'✓':'!'):j+1}</span>`).join('')}</div>
+      <p style="margin-top:8px">Fehlversuche: <b>${G.err}</b></p></div>
+    </aside></div>`;
+}
+function topline(){return `<div class="tk"><span class="lbl">Aufgabe ${G.k+1} von ${G.tasks.length}</span><button class="speak" id="spk">🔊 Vorlesen</button></div>`}
+function task(){
+  if(G.k>=G.tasks.length)return finish();
+  const t=G.tasks[G.k];t.miss=0;
+  ({choice:tChoice,order:tOrder,starter:tStarter,detect:tDetect})[t.type](t);
+  $('#spk').onclick=()=>speak(t);
+  scrollTo(0,0);
+}
+function fb(cls,txt){const el=$('#fb');el.className='fb '+cls;el.innerHTML=txt;el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+function solved(){
+  G.res[G.k]=!G.tasks[G.k].miss;
+  $('#nx').hidden=false;$('#nx').querySelector('button').focus();
+}
+function miss(){G.err++;G.tasks[G.k].miss++;}
+const nextBtn=`<div class="next" id="nx" hidden><button class="btn" onclick="G.k++;task()">Weiter ➜</button></div>`;
+
+/* Auswahl */
+function tChoice(t){
+  frame(`${topline()}<h2>${esc(t.prompt)}</h2>${t.sub?`<p class="sub">${esc(t.sub)}</p>`:''}${t.show?`<div class="bigtxt" id="show">${t.show}</div>`:''}${t.html||''}
+  <div class="opts">${t.opts.map((o,j)=>`<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div>
+  <div id="fb" hidden></div>${nextBtn}`);
+  document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    const o=t.opts[+b.dataset.j];
+    if(o===t.c){
+      document.querySelectorAll('.opt').forEach(x=>x.disabled=true);b.classList.add('ok');
+      if(t.fill)$('#show').innerHTML=esc(t.fill).replace('___',`<b style="color:var(--basil-t)">${esc(t.c)}</b>`);
+      fb('r','✅ '+rnd(PRAISE)+(t.miss?' Beim nächsten Mal klappt es sofort.':''));solved();
+    }else{
+      b.classList.add('no','shake');b.disabled=true;miss();fb('f','💡 '+t.tip);
+    }
+  });
+}
+
+/* Reihenfolge */
+function tOrder(t){
+  const r=t.r;let pos=0;const pile=shuf(r.o.map((s,i)=>({s,i})));
+  frame(`${topline()}<h2>${r.e} ${esc(r.t)}</h2><p class="sub">${esc(t.prompt)}</p>
+  <div class="cols"><div><p class="colh">Durcheinander:</p><div class="pile" id="pile"></div></div>
+  <div><p class="colh">Dein Rezept:</p><div class="pile" id="sl">${r.o.map((_,i)=>`<div class="slot" data-i="${i}"><span class="n">${i+1}</span><span></span></div>`).join('')}</div></div></div>
+  <div id="fb" hidden></div>${nextBtn}`);
+  const pl=$('#pile');
+  pile.forEach(p=>{const b=document.createElement('button');b.className='piece';b.textContent=p.s;pl.appendChild(b);
+    b.onclick=()=>{
+      if(p.i===pos){
+        const sl=document.querySelectorAll('.slot')[pos];sl.classList.add('full','pop');sl.lastElementChild.textContent=p.s;b.remove();pos++;
+        if(pos===r.o.length){fb('r','✅ '+rnd(PRAISE)+' So kann man das Rezept wirklich nachkochen.');solved()}
+        else $('#fb').hidden=true;
+      }else{b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');miss();fb('f','🙈 '+rnd(FUN))}
+    }});
+}
+
+/* Satzanfänge */
+function tStarter(t){
+  const r=t.r,n=r.v.length;let pos=0;const fill=[];
+  const draw=()=>{
+    $('#rows').innerHTML=r.v.map((s,i)=>`<div class="srow ${i===pos?'cur':''}"><span class="gap ${fill[i]?'full':''}">${fill[i]||(i===pos?'?':'')}</span><span>${esc(s)}</span></div>`).join('');
+  };
+  frame(`${topline()}<h2>${r.e} ${esc(r.t)}</h2><p class="sub">${esc(t.prompt)}</p>
+  <div class="srows" id="rows"></div><div class="bank" id="bank">${shuf(t.bank).map(w=>`<button class="opt">${w}</button>`).join('')}</div>
+  <div id="fb" hidden></div>${nextBtn}`);
+  draw();
+  document.querySelectorAll('#bank .opt').forEach(b=>b.onclick=()=>{
+    const w=b.textContent;let bad='';
+    if(pos===0&&w!=='Zuerst')bad='Am Anfang passt „Zuerst“ am besten.';
+    else if(pos===n-1&&w!=='Zum Schluss')bad='Beim letzten Schritt passt „Zum Schluss“.';
+    else if(pos>0&&pos<n-1&&(w==='Zuerst'||w==='Zum Schluss'))bad='„'+w+'“ passt nicht in die Mitte des Rezepts.';
+    if(bad){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');miss();fb('f','💡 '+bad);return}
+    fill[pos]=w;b.remove();pos++;draw();$('#fb').hidden=true;
+    if(pos===n){document.querySelectorAll('.srow').forEach(x=>x.classList.remove('cur'));fb('r','✅ '+rnd(PRAISE)+' Jeder Satz fängt anders an – das klingt viel besser!');solved()}
+  });
+}
+
+/* Fehlerdetektiv */
+function tDetect(t){
+  let tries=0;const sel=new Set();
+  frame(`${topline()}<h2>${esc(t.prompt)}</h2><p class="sub">Tipp: Nomen und Satzanfänge groß, alles andere klein.</p>
+  <div class="words" id="ws">${t.tok.map((x,i)=>`<span style="white-space:nowrap"><button class="w" data-i="${i}">${esc(x.w)}</button>${x.p?esc(x.p):''}</span>`).join(' ')}</div>
+  <div class="next" id="chkRow"><button class="btn" id="chk">Prüfen</button></div>
+  <div id="fb" hidden></div>${nextBtn}`);
+  const btns=[...document.querySelectorAll('.w')];
+  btns.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;b.classList.remove('no');sel.has(i)?sel.delete(i):sel.add(i);b.classList.toggle('sel',sel.has(i))});
+  $('#chk').onclick=()=>{
+    tries++;let found=0,falsch=0;
+    btns.forEach((b,i)=>{if(sel.has(i)){if(t.wrong.has(i)){found++;b.className='w ok';b.disabled=true;b.innerHTML=esc(t.tok[i].w)+`<small>${esc(t.tok[i].ok)}</small>`}else{falsch++;b.className='w no';sel.delete(i)}}});
+    const all=[...t.wrong].every(i=>btns[i].disabled);
+    if(all&&!falsch){btns.forEach(b=>b.disabled=true);$('#chkRow').hidden=true;fb('r','✅ '+rnd(PRAISE)+' Du hast alle Fehler gefunden.');solved();return}
+    miss();
+    if(tries>=2){
+      [...t.wrong].forEach(i=>{if(!btns[i].disabled){btns[i].className='w miss';btns[i].innerHTML=esc(t.tok[i].w)+`<small>${esc(t.tok[i].ok)}</small>`}});
+      btns.forEach(b=>b.disabled=true);$('#chkRow').hidden=true;
+      fb('i','👀 Die gelben Wörter waren auch falsch. Unten steht, wie sie richtig geschrieben werden.');solved();return}
+    const rest=t.wrong.size-[...t.wrong].filter(i=>btns[i].disabled).length;
+    fb('f',(falsch?'❌ Rot markierte Wörter sind richtig geschrieben. ':'')+(rest?`🔎 Es fehlen noch ${rest} Fehler. Such weiter!`:''));
+  };
+}
+
+/* Rundenende */
+function finish(){
+  const st=G.st,stars=G.err<=1?3:G.err<=4?2:1;
+  const first=!S.hats[st.id];
+  S.hats[st.id]=true;S.stars[st.id]=Math.max(S.stars[st.id]||0,stars);save();head();
+  $('#app').innerHTML=`<section class="task done">${HAT(true)}<h2>${first?'Kochmütze verdient!':'Station geschafft!'}</h2>
+  <div class="stars" aria-label="${stars} von 3 Sternen">${'★'.repeat(stars)}<span style="color:var(--line);text-shadow:none">${'★'.repeat(3-stars)}</span></div>
+  <p>${st.em} ${st.name} · ${G.err===0?'Ohne einen einzigen Fehlversuch!':G.err+' Fehlversuch'+(G.err===1?'':'e')}</p>
+  <p>Dein Rang: <b>${rank()}</b> (${hatN()} von 7 Mützen)</p>
+  <div class="row"><button class="btn s" id="again">Nochmal üben</button><button class="btn" id="back">Zur Küche</button></div></section>`;
+  $('#again').onclick=()=>start(G.i);$('#back').onclick=home;
+}
+
+/* ================= Mein Rezept ================= */
+const CHK=[
+ ['Inhalt',[['Überschrift','Ich finde eine passende Überschrift für mein Rezept.'],['Zutatenliste','Ich notiere alle Zutaten und die genauen Mengen als Liste.'],['Zubereitung','Ich erkläre alle Arbeitsschritte genau.'],['Reihenfolge','Ich schreibe Zutaten und Zubereitung in logischer Reihenfolge.'],['Abschluss','Ich beende das Rezept mit einem Schlusssatz (Tipp, kurzer Gruß).']]],
+ ['Sprache',[['Präsens','Ich schreibe in der Gegenwart.'],['Passende Anrede','Ich schreibe in Befehlsform oder verwende die „du“-Anrede.'],['Satzanfänge','Ich verwende abwechslungsreiche Satzanfänge.'],['Wortschatz','Ich verwende treffende Adjektive und Verben.']]],
+ ['Rechtschreib-Check',[['Abschreiben','Ich habe die Wörter aus der Aufgabenstellung richtig abgeschrieben.'],['Groß/klein','Ich habe alle Nomen und Satzanfänge groß geschrieben.']]]];
+function finale(){
+  speechSynthesis&&speechSynthesis.cancel();G=null;$('#homeBtn').hidden=false;
+  const z=S.rez;
+  $('#app').innerHTML=`<div class="fin-wrap">
+  <section class="task">
+    <h2 style="margin-top:0">📝 Mein Chefkoch-Rezept</h2>
+    <p class="sub">Schreibe ein Rezept für dein Lieblingsessen. Danach machst du den Küchen-Check und füllst die Checkliste aus.</p>
+    <div class="fld"><label for="f_t">Überschrift</label><input id="f_t" value="${esc(z.t)}" placeholder="z. B. Mein bester Obstsalat"></div>
+    <div class="fld"><label for="f_z">Zutaten</label><small>Eine Zutat pro Zeile – mit genauer Menge.</small><textarea id="f_z" rows="4" placeholder="200 g Mehl&#10;2 Eier">${esc(z.z)}</textarea></div>
+    <div class="fld"><label for="f_s">Zubereitung</label><small>Ein Arbeitsschritt pro Zeile.</small><textarea id="f_s" rows="6" placeholder="Zuerst …&#10;Danach …">${esc(z.s)}</textarea></div>
+    <div class="fld"><label for="f_a">Schlusssatz</label><input id="f_a" value="${esc(z.a)}" placeholder="z. B. Guten Appetit!"></div>
+    <div class="row noprint" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="kc">🔍 Küchen-Check</button><button class="btn s" id="pr">🖨️ Drucken</button></div>
+    <ul class="hints" id="hints"></ul>
+  </section>
+  <section class="task">
+    <h2 style="margin-top:0">✅ Meine Checkliste</h2>
+    <p class="sub">Lies dein Rezept genau und kreuze ehrlich an.</p>
+    <table class="cl"><tr><th></th><th>Geschafft!</th><th>überarbeiten</th></tr>
+    ${CHK.map(([sec,rows])=>`<tr><td class="sec" colspan="3">${sec}</td></tr>`+rows.map(([k,txt])=>`<tr><td><b>${k}:</b> ${txt}</td>
+      <td><button class="tick g ${S.chk[k]==='g'?'on':''}" data-k="${esc(k)}" data-v="g" aria-label="${esc(k)} geschafft">${S.chk[k]==='g'?'✓':''}</button></td>
+      <td><button class="tick u ${S.chk[k]==='u'?'on':''}" data-k="${esc(k)}" data-v="u" aria-label="${esc(k)} überarbeiten">${S.chk[k]==='u'?'✗':''}</button></td></tr>`).join('')).join('')}
+    </table>
+  </section></div>
+  <div class="printcard" id="printcard"></div>`;
+  [['f_t','t'],['f_z','z'],['f_s','s'],['f_a','a']].forEach(([id,k])=>$('#'+id).addEventListener('input',e=>{S.rez[k]=e.target.value;save()}));
+  document.querySelectorAll('.tick').forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=b.dataset.v;S.chk[k]=S.chk[k]===v?null:v;save();
+    document.querySelectorAll(`.tick[data-k="${CSS.escape(k)}"]`).forEach(x=>{const on=S.chk[k]===x.dataset.v;x.classList.toggle('on',on);x.textContent=on?(x.dataset.v==='g'?'✓':'✗'):''})});
+  $('#kc').onclick=kitchenCheck;
+  $('#pr').onclick=()=>{
+    const z=S.rez,lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+    $('#printcard').innerHTML=`<h1>${esc(z.t||'Mein Rezept')}</h1><h3>Zutaten</h3><ul>${lines(z.z).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3>Zubereitung</h3><ol>${lines(z.s).map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p><i>${esc(z.a)}</i></p>`;
+    print();
+  };
+  scrollTo(0,0);
+}
+function kitchenCheck(){
+  const z=S.rez,H=[],lines=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+  const zut=lines(z.z),sch=lines(z.s),all=(z.s+' '+z.a).toLowerCase();
+  if(!z.t.trim())H.push('Dir fehlt noch eine <b>Überschrift</b>.');
+  if(zut.length<2)H.push('Schreibe alle <b>Zutaten</b> auf – jede in eine eigene Zeile.');
+  zut.forEach(l=>{if(!/\d/.test(l)&&!/^(eine?|einen)\s/i.test(l)||/\b(etwas|viel|wenig|ein paar|ein bisschen|einige|genug)\b/i.test(l))H.push(`Bei „${esc(l)}“ fehlt eine <b>genaue Menge</b>.`)});
+  if(sch.length<3)H.push('Schreibe mindestens <b>drei Arbeitsschritte</b> auf.');
+  const first=sch.map(l=>(l.match(/^[A-Za-zÄÖÜäöüß]+/)||[''])[0].toLowerCase()).filter(Boolean);
+  const dup=[...new Set(first.filter((w,i)=>first.indexOf(w)!==i))].filter(w=>['dann','danach','und','jetzt','zuerst','anschließend','nun'].includes(w));
+  if(dup.length)H.push(`Mehrere Sätze beginnen mit „${dup.map(d=>d[0].toUpperCase()+d.slice(1)).join('“, „')}“. Wechsle ab: Zuerst, Danach, Anschließend, Zum Schluss.`);
+  if(/\b(habe|hast|hat|haben|hatte|war|waren|wurde)\b/.test(all))H.push('Achtung, <b>Vergangenheit</b>? Wörter wie „hat“, „habe“ oder „war“ gehören nicht in ein Rezept. Schreibe in der Gegenwart.');
+  if(/\b(ich|wir)\b/.test(all))H.push('Sprich die Leser mit <b>du</b> an oder nutze die <b>Befehlsform</b> – nicht „ich“ oder „wir“.');
+  if(/\b(mach|mache|machst|tu|tue|tust)\b/.test(all))H.push('Statt „machen“ oder „tun“ gibt es <b>treffendere Verben</b>: schneide, rühre, gieße, knete …');
+  if(sch.some(l=>/^[a-zäöü]/.test(l)))H.push('Ein Arbeitsschritt beginnt klein. <b>Satzanfänge</b> schreibst du groß.');
+  if(!z.a.trim())H.push('Beende dein Rezept mit einem <b>Schlusssatz</b>, z. B. einem Tipp oder „Guten Appetit!“.');
+  $('#hints').innerHTML=H.length?H.map(h=>`<li>💡 ${h}</li>`).join(''):'<li class="good">🎉 Der Küchen-Check findet nichts mehr. Prüfe jetzt noch selbst mit der Checkliste – besonders Nomen und Satzanfänge!</li>';
+}
+
+/* ================= Hilfen ================= */
+function speak(t){
+  try{
+    let txt=t.prompt+' ';
+    if(t.type==='choice'){const el=document.createElement('div');el.innerHTML=(t.show||'')+(t.html||'');el.querySelectorAll('.gap').forEach(g=>g.textContent=' Lücke ');txt+=(t.sub||'')+' '+el.textContent+'. Antworten: '+t.opts.join('. ')}
+    else if(t.type==='order')txt+=t.r.o.join(' ');
+    else if(t.type==='starter')txt+='Die Satzanfänge: '+t.bank.join(', ');
+    else txt+=t.tok.map(x=>x.ok).join(' ');
+    const u=new SpeechSynthesisUtterance(txt);u.lang='de-DE';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(e){}
+}
+function ask(title,text,yes,onYes){
+  $('#mTitle').textContent=title;$('#mText').textContent=text;$('#mYes').textContent=yes;$('#modal').hidden=false;$('#mNo').focus();
+  $('#mYes').onclick=()=>{$('#modal').hidden=true;onYes()};
+}
+$('#mNo').onclick=()=>{$('#modal').hidden=true};
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true});
+$('#homeBtn').onclick=()=>{if(G&&G.k>0&&G.k<G.tasks.length)ask('Station verlassen?','Deine Antworten in dieser Runde gehen verloren.','Ja, zur Küche',home);else home()};
+$('#logo').innerHTML=HAT(true).replace('class="hat"','class="logo"');
+home();
+</script>
+</body>
+</html>
