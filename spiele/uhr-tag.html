@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#cfe8ff">
+<title>Ein Tag mit Fips – Uhrzeit lernen</title>
+<style>
+:root{
+  --ink:#1d3350; --muted:#5d7189; --card:#fff;
+  --hour:#e2703a; --minute:#2d6db5; --pizza:#bfe8cf;
+  --ok:#3fa766; --shadow:0 8px 22px rgba(30,60,100,.16);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+  background:linear-gradient(180deg,#cfe8ff,#fff8ec);touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.screen.on{display:flex}
+
+/* ---------- Start ---------- */
+#start{align-items:center;justify-content:center;gap:24px;text-align:center}
+#startBtn{width:min(62vw,62vh,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd25e 55%,#f5a623);
+  box-shadow:0 0 0 14px rgba(255,210,94,.35),0 0 0 30px rgba(255,210,94,.18),var(--shadow);font-size:min(28vw,28vh,140px);
+  animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+#start .hint{font-size:3rem;animation:tap 1.4s ease-in-out infinite}
+@keyframes tap{50%{transform:translateY(-10px)}}
+
+/* ---------- Menü ---------- */
+#menu{padding-top:calc(env(safe-area-inset-top) + 12px)}
+.menuHead{display:flex;align-items:center;justify-content:space-between;padding:6px 16px}
+.menuHead .fox{font-size:3.4rem}
+.levelDots{display:flex;gap:8px}
+.levelDots span{width:22px;height:22px;border-radius:50%;background:#dfe7f1;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.levelDots span.on{background:var(--hour)}
+#gear{font-size:1.6rem;opacity:.45;width:48px;height:48px;border-radius:50%}
+.tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px 16px 20px}
+.tile{border-radius:30px;background:var(--card);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center;
+  font-size:clamp(2.6rem,11vw,5rem);gap:6px;border:5px solid transparent;transition:transform .12s}
+.tile:active{transform:scale(.95)}
+.t1{border-color:#b7dafe}.t2{border-color:#ffd4a8}.t3{border-color:#bfe6c8}.t4{border-color:#e2c8ff}
+.tile .mini{width:clamp(56px,20vw,110px)}
+@media (orientation:portrait){.tile{flex-direction:column}.tile .mini{width:clamp(90px,32vw,170px)}}
+@media (orientation:landscape){.tiles{grid-template-columns:repeat(4,1fr)}}
+
+/* ---------- Spiel ---------- */
+.bar{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.round{width:58px;height:58px;border-radius:50%;background:#fff;box-shadow:var(--shadow);font-size:1.8rem;display:grid;place-items:center;flex:none}
+.stars{flex:1;display:flex;justify-content:center;gap:4px;font-size:1.7rem}
+.stars span{filter:grayscale(1);opacity:.3;transition:.3s}
+.stars span.on{filter:none;opacity:1;transform:scale(1.15)}
+.trophies{font-size:1.3rem;min-width:30px;text-align:right}
+
+.scene{position:relative;margin:0 12px;border-radius:26px;overflow:hidden;min-height:120px;flex:none;
+  display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:var(--shadow);transition:background 1.2s}
+.scene .sky{position:absolute;font-size:2.6rem;transition:all 1.2s}
+.scene .fox{font-size:4rem;z-index:1}
+.scene .act{font-size:3.4rem;z-index:1}
+.scene .tod{position:absolute;right:12px;bottom:8px;font-size:2rem}
+.sky-morgens{background:linear-gradient(180deg,#ffc9a0 0%,#fde3e5 55%,#d6ecff 100%)}
+.sky-mittags{background:linear-gradient(180deg,#6fbfff 0%,#cdeeff 100%)}
+.sky-abends{background:linear-gradient(180deg,#5b4b8a 0%,#e88a5f 72%,#ffc98a 100%)}
+.sky-nacht{background:radial-gradient(circle at 50% 120%,#24407f,#0d1a40 70%)}
+.sky-morgens .sky{left:14px;bottom:4px}
+.sky-mittags .sky{left:50%;top:4px;transform:translateX(-50%)}
+.sky-abends .sky,.sky-nacht .sky{right:16px;top:6px;left:auto}
+
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:10px 12px;min-height:0}
+.clocks{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.clockBtn{border-radius:50%;background:#fff;box-shadow:var(--shadow);padding:4px;transition:transform .15s,box-shadow .2s}
+.clockBtn:active{transform:scale(.95)}
+.clockBtn svg{display:block;width:var(--cs);height:var(--cs)}
+.clockBtn.right{box-shadow:0 0 0 8px var(--ok),var(--shadow)}
+.clockBtn.wrong{animation:shake .4s}
+.clockBtn.help{animation:glow 1s ease-in-out infinite}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@keyframes glow{50%{box-shadow:0 0 0 10px #ffd25e,var(--shadow)}}
+
+.bigClock{background:#fff;border-radius:50%;box-shadow:var(--shadow);padding:6px;touch-action:none}
+.bigClock svg{display:block;width:var(--bs);height:var(--bs)}
+.big .clockBtn svg{width:var(--bs);height:var(--bs)}
+
+.picks{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.pick{min-width:30%;flex:1 1 28%;max-width:200px;aspect-ratio:1;border-radius:26px;background:#fff;box-shadow:var(--shadow);font-size:clamp(2.2rem,10vw,4rem);
+  display:flex;align-items:center;justify-content:center;border:5px solid transparent;transition:transform .12s}
+.pick:active{transform:scale(.95)}
+.pick.right{border-color:var(--ok)}
+.pick.wrong{animation:shake .4s}
+.pick.help{animation:glow 1s ease-in-out infinite}
+
+.check{width:96px;height:96px;border-radius:50%;background:var(--ok);color:#fff;font-size:3rem;box-shadow:var(--shadow);display:grid;place-items:center}
+.check:active{transform:scale(.94)}
+.row{display:flex;align-items:center;gap:18px}
+
+.strip{display:flex;justify-content:center;gap:4px;padding:6px 10px 12px;flex-wrap:wrap}
+.strip span{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.6);display:grid;place-items:center;font-size:1.3rem;
+  filter:grayscale(1);opacity:.35;transition:.4s}
+.strip span.done{filter:none;opacity:1;background:#fff}
+.strip span.now{outline:3px solid var(--hour)}
+
+/* Finale */
+#night{position:fixed;inset:0;background:#06102e;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:20;
+  transition:background 2s}
+#night.on{display:flex}
+#night .lamp{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#4a6fe0,#1b2f8a 60%,transparent 72%);
+  box-shadow:0 0 80px 40px rgba(40,70,200,.55);display:grid;place-items:center;font-size:4.5rem;animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 110px 60px rgba(40,70,200,.7)}}
+#night .z{font-size:3rem;color:#cfd8ff;animation:tap 2s ease-in-out infinite}
+.star{position:absolute;color:#fff;animation:twinkle 2s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.2}}
+
+/* Konfetti */
+.fx{position:fixed;pointer-events:none;font-size:2rem;z-index:30;animation:fly 1.2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(360deg);opacity:0}}
+
+/* Erwachsenen-Ecke */
+#adult{position:fixed;inset:0;background:rgba(10,25,45,.55);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+#adult.on{display:flex}
+#adult .box{background:#fff;border-radius:22px;padding:20px 20px 16px;width:min(440px,100%);max-height:90vh;overflow:auto;
+  font-family:system-ui,sans-serif;font-size:1rem;user-select:text;-webkit-user-select:text}
+#adult h2{margin:0 0 6px;font-size:1.25rem}
+#adult p{margin:4px 0 14px;color:var(--muted);font-size:.92rem;line-height:1.4}
+#adult label{display:block;margin:12px 0 4px;font-weight:600}
+#adult select,#adult input[type=range]{width:100%;font-size:1rem;padding:6px}
+#adult .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#adult .btns button{padding:10px 14px;border-radius:12px;background:#eef3f9;font-weight:600}
+#adult .btns .primary{background:var(--minute);color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Start: ein Tipp schaltet die Sprachausgabe frei (iOS) -->
+<section id="start" class="screen on">
+  <button id="startBtn" aria-label="Los geht's">🦊</button>
+  <div class="hint" aria-hidden="true">👆</div>
+</section>
+
+<!-- Menü -->
+<section id="menu" class="screen">
+  <div class="menuHead">
+    <button class="fox" id="foxHello" aria-label="Fips">🦊</button>
+    <div class="levelDots" id="levelDots" aria-label="Stufe"></div>
+    <button id="gear" aria-label="Erwachsenen-Ecke (lange drücken)">⚙️</button>
+  </div>
+  <div class="tiles">
+    <button class="tile t1" data-mode="1" aria-label="Hör zu und finde die Uhr">👂<span class="mini" data-clock="7:30"></span></button>
+    <button class="tile t2" data-mode="2" aria-label="Was macht Fips jetzt?"><span class="mini" data-clock="12:30"></span>🍝</button>
+    <button class="tile t3" data-mode="3" aria-label="Stell die Uhr">✋<span class="mini" data-clock="6:15"></span></button>
+    <button class="tile t4" data-mode="4" aria-label="Ein Tag mit Fips">☀️🦊🌙</button>
+  </div>
+</section>
+
+<!-- Spiel -->
+<section id="game" class="screen">
+  <div class="bar">
+    <button class="round" id="home" aria-label="Zurück">🏠</button>
+    <div class="stars" id="stars"></div>
+    <div class="trophies" id="trophies"></div>
+    <button class="round" id="again" aria-label="Noch mal hören">🔊</button>
+  </div>
+  <div class="scene" id="scene"><span class="sky"></span><span class="fox">🦊</span><span class="act"></span><span class="tod"></span></div>
+  <div class="stage" id="stage"></div>
+  <div class="strip" id="strip"></div>
+</section>
+
+<div id="night"><div class="lamp">🦊</div><div class="z">💤</div><button class="round" id="nightHome" aria-label="Zurück">🏠</button></div>
+
+<!-- Erwachsenen-Ecke -->
+<div id="adult">
+  <div class="box">
+    <h2>Erwachsenen-Ecke</h2>
+    <p>Das Spiel schaltet die Stufen selbst frei (nach 8 richtigen Antworten). Hier können Sie die Stufe von Hand setzen.</p>
+    <label for="optLevel">Stufe</label>
+    <select id="optLevel">
+      <option value="1">1 – volle Stunde (7 Uhr)</option>
+      <option value="2">2 – + halbe Stunde (halb 8)</option>
+      <option value="3">3 – + viertel nach (viertel nach 7)</option>
+      <option value="4">4 – + viertel vor (viertel vor 8)</option>
+    </select>
+    <label><input type="checkbox" id="optPizza"> Zifferblatt wie eine Pizza einfärben (zeigt Viertel und Hälfte)</label>
+    <label for="optRate">Sprechtempo</label>
+    <input type="range" id="optRate" min="0.6" max="1.2" step="0.05">
+    <p id="voiceInfo"></p>
+    <div class="btns">
+      <button id="optTest">Stimme testen</button>
+      <button id="optReset">Fortschritt löschen</button>
+      <button id="optClose" class="primary">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Ein Tag mit Fips – analoge Uhrzeit für Vorschulkinder
+   Volle, halbe und Viertelstunden, morgens/mittags/abends
+   ========================================================= */
+
+/* ---------- Tagesablauf ---------- */
+const DAY=[
+  {h:6, m:15,tod:'morgens',ic:'⏰',pic:'🛏️⏰',say:'Guten Morgen! Um viertel nach sechs steht Fips auf.'},
+  {h:6, m:45,tod:'morgens',ic:'🥣',pic:'🥣🥛',say:'Um viertel vor sieben frühstückt Fips.'},
+  {h:7, m:0, tod:'morgens',ic:'🪥',pic:'👕🪥',say:'Um sieben Uhr morgens zieht Fips sich an und putzt die Zähne.'},
+  {h:7, m:30,tod:'morgens',ic:'🎒',pic:'🎒🚶',say:'Um halb acht geht Fips los zum Kindergarten.'},
+  {h:12,m:30,tod:'mittags',ic:'🍝',pic:'🍝🥄',say:'Mittags, um halb eins, isst Fips im Kindergarten Mittagessen.'},
+  {h:14,m:30,tod:'mittags',ic:'👋',pic:'👋🏠',say:'Um halb drei ist der Kindergarten zu Ende. Fips geht nach Hause.'},
+  {h:18,m:0, tod:'abends', ic:'🍞',pic:'🍞🧀',say:'Abends, um sechs Uhr, gibt es Abendessen.'},
+  {h:19,m:0, tod:'abends', ic:'🌙',pic:'🌙🪥',say:'Um sieben Uhr abends zieht Fips den Schlafanzug an und putzt die Zähne.'},
+  {h:19,m:45,tod:'abends', ic:'💙',pic:'💙🛌',say:'Um viertel vor acht stellt Fips das Nachtlicht auf dunkelblau und schläft ein.'}
+];
+const TOD_ICON={morgens:'🌅',mittags:'☀️',abends:'🌆'};
+const SKY_ICON={morgens:'☀️',mittags:'☀️',abends:'🌙',nacht:'🌙'};
+const MIN_BY_LEVEL={1:[0],2:[0,30],3:[0,30,15],4:[0,30,15,45]};
+const LEVEL_TALK={2:'Super! Jetzt lernst du die halbe Stunde.',3:'Toll! Jetzt lernst du viertel nach.',4:'Klasse! Jetzt lernst du viertel vor.'};
+
+/* ---------- Zahlwörter (ausgeschrieben, damit TTS nicht „sechs Uhr fünfzehn“ sagt) ---------- */
+const HW=['zwölf','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+const h12=h=>{h=((h%12)+12)%12;return h===0?12:h};
+const word=h=>HW[h12(h)];
+const uhr=h=>h12(h)===1?'ein':HW[h12(h)];
+function timeWords(h,m){
+  if(m===0) return uhr(h)+' Uhr';
+  if(m===30) return 'halb '+word(h+1);
+  if(m===15) return 'viertel nach '+word(h);
+  return 'viertel vor '+word(h+1);
+}
+const MIN_POINT={0:'zwölf',15:'drei',30:'sechs',45:'neun'};
+
+/* ---------- Speicher ---------- */
+const KEY='fips-uhr-v1';
+const S=Object.assign({level:1,prog:0,stars:0,trophies:0,pizza:true,rate:0.9},load());
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- Sprache ---------- */
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();
+  voice=vs.find(v=>/^de/i.test(v.lang)&&/anna|petra|helena|katja|marlene|google/i.test(v.name))||vs.find(v=>/^de/i.test(v.lang))||null;}catch(e){}}
+if('speechSynthesis' in window){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+let lastSay=[];
+function say(parts,remember=true){
+  parts=[].concat(parts).filter(Boolean);
+  if(remember) lastSay=parts;
+  if(!('speechSynthesis' in window)) return;
+  try{speechSynthesis.cancel();
+    parts.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.1;speechSynthesis.speak(u)});
+  }catch(e){}
+}
+
+/* ---------- Klänge ---------- */
+let ac=null;
+function tone(freqs,dur=.14,type='sine',vol=.18){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+      const t=ac.currentTime+i*dur;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur*1.8);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur*2)});
+  }catch(e){}
+}
+const chime=()=>tone([660,880,1320]);
+const bonk=()=>tone([220,180],.12,'triangle',.12);
+
+/* ---------- Uhr als SVG ---------- */
+function clockSVG(h,m,{ghost=null,cls=''}={}){
+  const R=88;let s=`<svg viewBox="0 0 200 200" class="${cls}" aria-hidden="true">`;
+  s+=`<circle cx="100" cy="100" r="96" fill="#fff" stroke="#1d3350" stroke-width="5"/>`;
+  s+=`<path class="pizza" d="${pizzaPath(m)}" fill="var(--pizza)" opacity="${S.pizza?1:0}"/>`;
+  for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=big?80:85;
+    s+=`<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+90*Math.sin(a)}" y2="${100-90*Math.cos(a)}" stroke="#1d3350" stroke-width="${big?3:1.2}" stroke-linecap="round"/>`}
+  for(let n=1;n<=12;n++){const a=n*30*Math.PI/180;
+    s+=`<text x="${100+66*Math.sin(a)}" y="${100-66*Math.cos(a)+8}" text-anchor="middle" font-size="23" font-weight="800" fill="#1d3350" font-family="system-ui,sans-serif">${n}</text>`}
+  if(ghost) s+=hands(ghost.h,ghost.m,'ghost');
+  s+=hands(h,m,'real');
+  s+=`<circle cx="100" cy="100" r="7" fill="#1d3350"/></svg>`;
+  return s;
+}
+function hands(h,m,kind){
+  const op=kind==='ghost'?.35:1, ha=((h%12)+m/60)*30, ma=m*6;
+  const hc=kind==='ghost'?'#999':'var(--hour)', mc=kind==='ghost'?'#999':'var(--minute)';
+  return `<g class="${kind}" opacity="${op}">`+
+    `<line class="hh" x1="100" y1="100" x2="100" y2="60" stroke="${hc}" stroke-width="12" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>`+
+    `<line class="mh" x1="100" y1="100" x2="100" y2="43" stroke="${mc}" stroke-width="7" stroke-linecap="round" transform="rotate(${ma} 100 100)"/></g>`;
+}
+function pizzaPath(m){
+  if(!m) return '';
+  const r=89,a=m*6*Math.PI/180,x=100+r*Math.sin(a),y=100-r*Math.cos(a);
+  return `M100 100 L100 ${100-r} A${r} ${r} 0 ${m>30?1:0} 1 ${x} ${y} Z`;
+}
+
+/* ---------- Hilfsfunktionen ---------- */
+const $=s=>document.querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const same=(a,b)=>h12(a.h)===h12(b.h)&&a.m===b.m;
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id))}
+function burst(el,emo='⭐'){
+  const r=el.getBoundingClientRect();
+  for(let i=0;i<10;i++){const f=document.createElement('div');f.className='fx';f.textContent=i%3?emo:'✨';
+    f.style.left=(r.left+r.width/2-16)+'px';f.style.top=(r.top+r.height/2-16)+'px';
+    const a=Math.random()*Math.PI*2,d=90+Math.random()*90;f.style.setProperty('--dx',Math.cos(a)*d+'px');f.style.setProperty('--dy',Math.sin(a)*d+'px');
+    document.body.appendChild(f);setTimeout(()=>f.remove(),1300)}
+}
+function sizes(){
+  const w=innerWidth,h=innerHeight;
+  document.documentElement.style.setProperty('--cs',Math.min(w*0.42,h*0.27,230)+'px');
+  document.documentElement.style.setProperty('--bs',Math.min(w*0.78,h*0.42,380)+'px');
+}
+addEventListener('resize',sizes);sizes();
+
+/* ---------- Sterne & Stufen ---------- */
+function drawStars(){
+  $('#stars').innerHTML=[0,1,2,3,4].map(i=>`<span class="${i<S.stars?'on':''}">⭐</span>`).join('');
+  $('#trophies').textContent=S.trophies?('🏆'.repeat(Math.min(S.trophies,3))+(S.trophies>3?'+':'')):'';
+}
+function drawLevel(){$('#levelDots').innerHTML=[1,2,3,4].map(i=>`<span class="${i<=S.level?'on':''}"></span>`).join('')}
+function reward(el,countsForLevel=true){
+  chime();burst(el);
+  S.stars++;let extra=null;
+  if(S.stars>=5){S.stars=0;S.trophies++;extra='Fünf Sterne! Du bekommst einen Pokal!';setTimeout(()=>{tone([523,659,784,1047],.16);burst(document.body,'🏆')},500)}
+  if(countsForLevel&&S.level<4){S.prog++;if(S.prog>=8){S.level++;S.prog=0;extra=(extra?extra+' ':'')+LEVEL_TALK[S.level];drawLevel()}}
+  save();drawStars();return extra;
+}
+
+/* ---------- Szene ---------- */
+function setScene(tod,act='',fox='🦊'){
+  const sc=$('#scene');sc.className='scene sky-'+(tod||'mittags');
+  sc.querySelector('.sky').textContent=tod?SKY_ICON[tod]:'';
+  sc.querySelector('.act').textContent=act;
+  sc.querySelector('.fox').textContent=fox;
+  sc.querySelector('.tod').textContent=tod&&TOD_ICON[tod]?TOD_ICON[tod]:'';
+  sc.style.display='';
+}
+
+/* ---------- Aufgaben-Generator ---------- */
+let lastKey='';
+function randomTime(){
+  const mins=MIN_BY_LEVEL[S.level];let t;
+  do{
+    // Neue Minutenart häufiger üben
+    const m=(Math.random()<.45&&S.level>1)?mins[mins.length-1]:mins[rnd(mins.length)];
+    t={h:1+rnd(12),m};
+  }while(t.h+':'+t.m===lastKey);
+  lastKey=t.h+':'+t.m;return t;
+}
+function distractors(t,n){
+  const mins=MIN_BY_LEVEL[S.level],c=[];
+  // typische Verwechslungen zuerst
+  if(t.m===30) c.push({h:t.h+1,m:30});            // halb acht ↔ 8:30
+  if(t.m===45) c.push({h:t.h+1,m:45});            // viertel vor acht ↔ 8:45
+  if(t.m===15) c.push({h:t.h,m:45});              // nach ↔ vor
+  if(t.m===45) c.push({h:t.h+1,m:15});
+  mins.forEach(m=>{if(m!==t.m)c.push({h:t.h,m})});
+  c.push({h:t.h+1,m:t.m},{h:t.h-1,m:t.m},{h:t.h+6,m:t.m});
+  const out=[];
+  for(const x of c){const y={h:h12(x.h),m:x.m};if(!same(y,t)&&!out.some(o=>same(o,y)))out.push(y);if(out.length>=n)break}
+  while(out.length<n){const y={h:1+rnd(12),m:mins[rnd(mins.length)]};if(!same(y,t)&&!out.some(o=>same(o,y)))out.push(y)}
+  return out;
+}
+function praiseHint(t){
+  if(t.m===30) return `Der kleine Zeiger steht zwischen ${word(t.h)} und ${word(t.h+1)}. Bald ist es ${word(t.h+1)}.`;
+  if(t.m===45) return `Der kleine Zeiger ist schon fast bei der ${word(t.h+1)}.`;
+  if(t.m===15) return `Der kleine Zeiger ist gerade an der ${word(t.h)} vorbei.`;
+  return `Der große Zeiger zeigt auf die zwölf.`;
+}
+const PRAISE=['Super!','Richtig!','Toll gemacht!','Prima!','Ja, genau!'];
+const praise=()=>PRAISE[rnd(PRAISE.length)];
+
+/* =========================================================
+   Modus 1: Hör zu und finde die Uhr
+   ========================================================= */
+function mode1(){
+  $('#scene').style.display='none';$('#strip').innerHTML='';
+  const t=randomTime(),opts=shuffle([t,...distractors(t,2)]);let tries=0,done=false;
+  const st=$('#stage');
+  st.innerHTML=`<div class="clocks">${opts.map((o,i)=>`<button class="clockBtn" data-i="${i}" aria-label="Uhr ${i+1}">${clockSVG(o.h,o.m)}</button>`).join('')}</div>`;
+  say(`Zeig mir: ${timeWords(t.h,t.m)}!`);
+  st.querySelectorAll('.clockBtn').forEach(b=>b.onclick=()=>{
+    if(done)return;const o=opts[+b.dataset.i];
+    if(same(o,t)){done=true;b.classList.add('right');const ex=tries===0?reward(b):(chime(),null);
+      say([`${praise()} Das ist ${timeWords(t.h,t.m)}.`,t.m?praiseHint(t):'',ex],false);setTimeout(mode1,t.m?5200:3000)}
+    else{tries++;bonk();b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');
+      say(`Das ist ${timeWords(o.h,o.m)}. Such ${timeWords(t.h,t.m)}.`,false);
+      if(tries>=2) st.querySelectorAll('.clockBtn').forEach((x,i)=>{if(same(opts[i],t))x.classList.add('help')});}
+  });
+}
+
+/* =========================================================
+   Modus 2: Was macht Fips jetzt?
+   ========================================================= */
+let last2=-1;
+function mode2(){
+  $('#strip').innerHTML='';
+  const mins=MIN_BY_LEVEL[S.level];
+  let pool=DAY.map((d,i)=>i).filter(i=>mins.includes(DAY[i].m));
+  if(pool.length>1) pool=pool.filter(i=>i!==last2);
+  const k=pool[rnd(pool.length)];last2=k;const d=DAY[k];
+  const others=shuffle(DAY.map((x,i)=>i).filter(i=>i!==k));
+  // Gleiche Uhr, andere Tageszeit (7 Uhr morgens/abends) als Vergleich mit anbieten
+  const twin=DAY.findIndex((x,i)=>i!==k&&same(x,d));
+  const wrong=twin>=0?[twin,others.find(i=>i!==twin)]:others.slice(0,2);
+  const opts=shuffle([k,...wrong]);let tries=0,done=false;
+  setScene(d.tod,'');
+  const st=$('#stage');
+  st.innerHTML=`<div class="big"><div class="clockBtn" style="pointer-events:none">${clockSVG(d.h,d.m)}</div></div>
+    <div class="picks">${opts.map(i=>`<button class="pick" data-k="${i}">${DAY[i].pic}</button>`).join('')}</div>`;
+  say(`Es ist ${timeWords(d.h,d.m)}, ${d.tod}. Was macht Fips jetzt?`);
+  st.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
+    if(done)return;const i=+b.dataset.k;
+    if(i===k){done=true;b.classList.add('right');setScene(d.tod,d.pic);const ex=tries===0?reward(b):(chime(),null);
+      say([praise(),d.say,ex],false);setTimeout(mode2,5600)}
+    else{tries++;bonk();b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');
+      const w=DAY[i];
+      say(same(w,d)?`Die Uhr sieht gleich aus, aber das ist ${w.tod}. Jetzt ist es ${d.tod}.`:`Das macht Fips ${w.tod} um ${timeWords(w.h,w.m)}. Schau noch mal.`,false);
+      if(tries>=2) st.querySelectorAll('.pick').forEach(x=>{if(+x.dataset.k===k)x.classList.add('help')});}
+  });
+}
+
+/* =========================================================
+   Stellbare Uhr (Modus 3 und 4)
+   ========================================================= */
+function makeDial(host,start,onChange){
+  const st={h:h12(start.h)%12,m:start.m,ghost:null};
+  host.innerHTML=`<div class="bigClock">${clockSVG(st.h,st.m)}</div>`;
+  const wrap=host.querySelector('.bigClock');
+  function render(){wrap.innerHTML=clockSVG(st.h,st.m,{ghost:st.ghost});onChange&&onChange(st)}
+  let drag=null,lastQ=null;
+  function angleOf(e){const r=wrap.querySelector('svg').getBoundingClientRect();
+    const x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);
+    return {a:(Math.atan2(x,-y)*180/Math.PI+360)%360,d:Math.hypot(x,y)/(r.width/2)}}
+  wrap.addEventListener('pointerdown',e=>{
+    const {a,d}=angleOf(e);const ha=((st.h%12)+st.m/60)*30;
+    const diff=Math.min(Math.abs(a-ha),360-Math.abs(a-ha));
+    drag=(d<0.62&&diff<35)?'h':'m';
+    try{wrap.setPointerCapture(e.pointerId)}catch(_){}
+    move(e);e.preventDefault();
+  });
+  wrap.addEventListener('pointermove',e=>{if(drag)move(e)});
+  const end=()=>{drag=null};
+  wrap.addEventListener('pointerup',end);wrap.addEventListener('pointercancel',end);
+  function move(e){
+    const {a}=angleOf(e);
+    if(drag==='m'){
+      const nm=(Math.round(a/90)%4)*15;
+      if(nm===st.m)return;
+      if(st.m===45&&nm===0) st.h=(st.h+1)%12;
+      else if(st.m===0&&nm===45) st.h=(st.h+11)%12;
+      st.m=nm;tone([520],.05,'sine',.08);render();
+    }else{
+      const nh=((Math.round(a/30-st.m/60))%12+12)%12;
+      if(nh===st.h)return;st.h=nh;tone([400],.05,'sine',.08);render();
+    }
+  }
+  return {st,render};
+}
+function dialHint(st,t){
+  if(st.m!==t.m) return `Der große Zeiger muss auf die ${MIN_POINT[t.m]} zeigen.`;
+  const pre='Der große Zeiger stimmt! Jetzt der kleine Zeiger: ';
+  if(t.m===0) return pre+`Er muss auf die ${word(t.h)} zeigen.`;
+  if(t.m===15) return pre+`Er steht kurz nach der ${word(t.h)}.`;
+  if(t.m===30) return pre+`Er steht zwischen ${word(t.h)} und ${word(t.h+1)}.`;
+  return pre+`Er steht kurz vor der ${word(t.h+1)}.`;
+}
+
+/* =========================================================
+   Modus 3: Stell die Uhr
+   ========================================================= */
+function mode3(){
+  $('#scene').style.display='none';$('#strip').innerHTML='';
+  const t=randomTime();let tries=0,done=false;
+  const st=$('#stage');st.innerHTML=`<div id="dialHost"></div><button class="check" id="ok" aria-label="Fertig">✔</button>`;
+  const dial=makeDial($('#dialHost'),{h:12,m:0});
+  say(`Stell die Uhr auf ${timeWords(t.h,t.m)}.`);
+  $('#ok').onclick=()=>{
+    if(done)return;const s=dial.st;
+    if(same(s,t)){done=true;const ex=tries===0?reward($('#ok')):(chime(),null);
+      say([`${praise()} Das ist ${timeWords(t.h,t.m)}.`,ex],false);setTimeout(mode3,3200)}
+    else{tries++;bonk();say(dialHint(s,t),false);
+      if(tries>=2){dial.st.ghost={h:t.h,m:t.m};dial.render()}}
+  };
+}
+
+/* =========================================================
+   Modus 4: Ein Tag mit Fips
+   ========================================================= */
+let dayIdx=0;
+function mode4(i=0){
+  dayIdx=i;const d=DAY[i];let tries=0,done=false;
+  setScene(d.tod,d.pic);
+  $('#strip').innerHTML=DAY.map((x,j)=>`<span class="${j<i?'done':''} ${j===i?'now':''}">${x.ic}</span>`).join('');
+  const prev=i?DAY[i-1]:{h:6,m:0};
+  const st=$('#stage');st.innerHTML=`<div class="row"><div id="dialHost"></div></div><button class="check" id="ok" aria-label="Fertig">✔</button>`;
+  const dial=makeDial($('#dialHost'),prev);
+  say([d.say,`Stell die Uhr auf ${timeWords(d.h,d.m)}.`]);
+  $('#scene').onclick=()=>say(lastSay,false);
+  $('#ok').onclick=()=>{
+    if(done)return;const s=dial.st;
+    if(same(s,d)){done=true;const ex=tries===0?reward($('#ok'),false):(chime(),null);
+      $('#strip').children[i].classList.add('done');
+      if(i===DAY.length-1){say(['Gute Nacht, Fips! Schlaf gut!'],false);setTimeout(finale,1600)}
+      else{say([`${praise()} ${timeWords(d.h,d.m)}, ${d.tod}.`,ex],false);setTimeout(()=>mode4(i+1),2800)}}
+    else{tries++;bonk();say(dialHint(s,d),false);
+      if(tries>=2){dial.st.ghost={h:d.h,m:d.m};dial.render()}}
+  };
+}
+function finale(){
+  const n=$('#night');n.querySelectorAll('.star').forEach(s=>s.remove());
+  for(let i=0;i<40;i++){const s=document.createElement('div');s.className='star';s.textContent=i%4?'·':'✦';
+    s.style.left=rnd(100)+'%';s.style.top=rnd(70)+'%';s.style.fontSize=(10+rnd(18))+'px';s.style.animationDelay=(Math.random()*2)+'s';n.appendChild(s)}
+  n.classList.add('on');tone([392,330,262],.35,'sine',.1);
+  setTimeout(()=>say(['Das Nachtlicht leuchtet dunkelblau. Gute Nacht!'],false),900);
+}
+$('#nightHome').onclick=()=>{$('#night').classList.remove('on');goMenu()};
+
+/* ---------- Navigation ---------- */
+const MODE_NAME={1:'Hör zu und finde die Uhr.',2:'Was macht Fips jetzt?',3:'Stell die Uhr.',4:'Ein Tag mit Fips.'};
+let mode=0;
+function startMode(n){
+  mode=n;show('game');drawStars();$('#scene').onclick=null;
+  if(n===1)mode1();else if(n===2)mode2();else if(n===3)mode3();else mode4(0);
+  if(n===2) $('#scene').onclick=()=>say(lastSay,false);
+}
+function goMenu(){try{speechSynthesis.cancel()}catch(e){}mode=0;show('menu');drawLevel()}
+document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{const n=+t.dataset.mode;say(MODE_NAME[n],false);setTimeout(()=>startMode(n),900)});
+document.querySelectorAll('[data-clock]').forEach(el=>{const [h,m]=el.dataset.clock.split(':').map(Number);el.innerHTML=clockSVG(h,m)});
+$('#home').onclick=goMenu;
+$('#again').onclick=()=>say(lastSay,false);
+$('#foxHello').onclick=()=>say('Hallo, ich bin Fips! Tipp auf ein Bild und spiel mit mir.',false);
+$('#startBtn').onclick=()=>{
+  say('Hallo, ich bin Fips, der kleine Fuchs! Lernst du mit mir die Uhr? Tipp auf ein Bild.',false);
+  tone([523,659,784]);show('menu');drawLevel();
+};
+
+/* ---------- Erwachsenen-Ecke (lange drücken) ---------- */
+let gearT=null;
+const gear=$('#gear');
+gear.addEventListener('pointerdown',()=>{gearT=setTimeout(openAdult,800)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>gear.addEventListener(ev,()=>clearTimeout(gearT)));
+gear.addEventListener('contextmenu',e=>e.preventDefault());
+function openAdult(){
+  $('#optLevel').value=S.level;$('#optPizza').checked=S.pizza;$('#optRate').value=S.rate;
+  $('#voiceInfo').textContent=voice?('Stimme: '+voice.name):'Keine deutsche Stimme gefunden – bitte in den Geräteeinstellungen eine deutsche Stimme installieren.';
+  $('#adult').classList.add('on');
+}
+$('#optLevel').onchange=e=>{S.level=+e.target.value;S.prog=0;save();drawLevel()};
+$('#optPizza').onchange=e=>{S.pizza=e.target.checked;save();document.querySelectorAll('[data-clock]').forEach(el=>{const [h,m]=el.dataset.clock.split(':').map(Number);el.innerHTML=clockSVG(h,m)})};
+$('#optRate').oninput=e=>{S.rate=+e.target.value;save()};
+$('#optTest').onclick=()=>say('Es ist viertel vor acht, abends.',false);
+$('#optReset').onclick=()=>{if(confirm('Fortschritt wirklich löschen?')){Object.assign(S,{level:1,prog:0,stars:0,trophies:0});save();drawLevel();openAdult()}};
+$('#optClose').onclick=()=>$('#adult').classList.remove('on');
+</script>
+</body>
+</html>
