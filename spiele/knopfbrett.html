@@ -163,6 +163,16 @@ background:radial-gradient(circle at 35% 30%,#fff5 0,transparent 32%),color-mix(
 .btn.main{background:var(--case);color:#fff;box-shadow:none}
 .btn:focus-visible,.sheet input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 </style>
+<style>
+#fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#case.shake{animation:shake .45s}
+#case.shake2{animation:shake2 .9s}
+@keyframes shake{20%{transform:translate(-6px,3px)}40%{transform:translate(5px,-4px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,3px)}}
+@keyframes shake2{10%,50%,90%{transform:translate(-8px,4px) rotate(-.4deg)}30%,70%{transform:translate(8px,-5px) rotate(.4deg)}}
+.sheet details{font-size:15px}.sheet summary{cursor:pointer;font-weight:700;min-height:32px}
+.sheet ul{margin:6px 0 0;padding-left:20px;display:grid;gap:4px}
+</style>
+<canvas id="fxc"></canvas>
 <div id="corner"></div>
 <div id="parent" hidden>
   <div class="sheet" role="dialog" aria-label="Elternbereich">
@@ -175,6 +185,18 @@ background:radial-gradient(circle at 35% 30%,#fff5 0,transparent 32%),color-mix(
       <button class="btn" id="reset">Zähler auf 0</button>
       <button class="btn main" id="close">Schließen</button>
     </div>
+    <details><summary>Geheimnisse (für Erwachsene)</summary>
+      <ul>
+        <li>Alle vier Schalter an: Lauflicht</li>
+        <li>Nur die beiden äußeren Schalter an: Raketenstart mit Countdown</li>
+        <li>Nur die beiden mittleren Schalter an: Roboter</li>
+        <li>Schalter 1 und 3 an: Blaulicht mit Tatütata</li>
+        <li>Schalter 2 und 4 an: Disco</li>
+        <li>Drehregler bis in den roten Bereich: Überdruck-Alarm</li>
+        <li>Zähler erreicht 25, 50, 75 …: Jubel mit Konfetti</li>
+        <li>Hebel ganz runterziehen: kleines Lichtspiel</li>
+      </ul>
+    </details>
     <p>iPhone: Ist der Stummschalter an, bleibt es still.</p>
   </div>
 </div>
@@ -232,27 +254,100 @@ function drag(el,start,move,end){
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
+/* ---------- Effekte ---------- */
+let fx=false;const later=(ms,f)=>setTimeout(f,ms);
+const rnd=n=>Math.floor(Math.random()*n);
+function shake(strong){const c=$('#case'),k=strong?'shake2':'shake';c.classList.remove('shake','shake2');void c.offsetWidth;c.classList.add(k);later(strong?950:500,()=>c.classList.remove(k))}
+function sweep(d,f0,f1,v=.35){const a=audio();if(!a)return;const t=a.currentTime,src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+  src.buffer=noiseBuf;src.loop=true;f.type='bandpass';f.Q.value=2;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  src.connect(f);f.connect(g);g.connect(master);src.start(t);src.stop(t+d+.05)}
+const flashKey=(i,ms=140)=>{const k=document.querySelectorAll('.key')[i];if(!k)return;k.classList.add('down');later(ms,()=>k.classList.remove('down'))};
+/* Konfetti */
+const parts=[];let fxRun=false;
+function confetti(n=120){
+  const cv=$('#fxc'),W=innerWidth,H=innerHeight;
+  for(let i=0;i<n;i++)parts.push({x:W*(.2+Math.random()*.6),y:H*.55,vx:(Math.random()-.5)*14,vy:-(8+Math.random()*12),r:Math.random()*6.3,vr:(Math.random()-.5)*.4,s:6+Math.random()*8,c:COLORS[rnd(8)],life:0});
+  if(fxRun)return;fxRun=true;
+  const ctx=cv.getContext('2d');
+  const loop=()=>{const d=devicePixelRatio||1;if(cv.width!==innerWidth*d){cv.width=innerWidth*d;cv.height=innerHeight*d}
+    ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
+    for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.vy+=.35;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;q.life++;
+      if(q.y>innerHeight+20||q.life>260){parts.splice(i,1);continue}
+      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.fillStyle=q.c;ctx.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);ctx.restore()}
+    if(parts.length)requestAnimationFrame(loop);else{ctx.clearRect(0,0,innerWidth,innerHeight);fxRun=false}};
+  loop();
+}
+/* Ein Ereignis läuft nie doppelt; danach wird alles wieder normal angezeigt */
+function runEvent(fn,dur){if(fx)return;fx=true;fn();later(dur,()=>{fx=false;showLamps();showCount();renderNeedle()})}
+
 /* ---------- Lampen & Kippschalter ---------- */
-const sw=[false,false,false,false];let party=false;
+const sw=[false,false,false,false];
 $('#lamps').innerHTML=LAMPC.map(c=>`<i class="lamp" style="--c:${c}"></i>`).join('');
 $('#toggles').innerHTML=sw.map((_,i)=>`<button class="tog" data-i="${i}" aria-label="Schalter ${i+1}"><span class="nut"></span><span class="lev"></span></button>`).join('');
 const lamps=[...document.querySelectorAll('.lamp')];
 const showLamps=(st=sw)=>lamps.forEach((l,i)=>l.classList.toggle('on',!!st[i]));
-function chase(rounds=3,done){
-  party=true;let k=0;const n=rounds*4;
-  [0,1,2,3,4,5,6].forEach(j=>tone(note(5+j),.18,'triangle',.18,0,j*.09));
-  const step=()=>{showLamps(lamps.map((_,i)=>i===k%4));k++;if(k<n)setTimeout(step,90);else{
-    let b=0;const blink=()=>{showLamps(lamps.map(()=>b%2===0));b++;if(b<6)setTimeout(blink,140);else{party=false;showLamps();done&&done()}};blink()}};
-  step();
-}
+
+const EVENTS={
+  /* alle an: Lauflicht */
+  chase(rounds=3){runEvent(()=>{
+    [0,1,2,3,4,5,6].forEach(j=>tone(note(5+j),.18,'triangle',.18,0,j*.09));
+    const n=rounds*4;for(let k=0;k<n;k++)later(k*90,()=>showLamps(lamps.map((_,i)=>i===k%4)));
+    for(let b=0;b<6;b++)later(n*90+b*140,()=>showLamps(lamps.map(()=>b%2===0)));
+  },rounds*360+900)},
+  /* außen an: Rakete */
+  rocket(){runEvent(()=>{
+    ['  3','  2','  1'].forEach((t,k)=>later(k*600,()=>{segText(t);tone(note(5),.15,'square',.15);showLamps(lamps.map((_,i)=>i<=k))}));
+    later(1800,()=>{segText('Go ');tone(note(10),.3,'square',.2);sweep(2,200,5000,.5);tone(90,2,'sawtooth',.08,1400);
+      setNeedle(120);shake(true);showLamps([1,1,1,1]);later(500,()=>confetti(160))});
+  },4200)},
+  /* innen an: Roboter */
+  robot(){runEvent(()=>{
+    for(let k=0;k<14;k++)later(k*120,()=>{tone(note(rnd(13)),.1,'square',.12);flashKey(rnd(9),110);showLamps(lamps.map(()=>Math.random()<.5));segText(String(rnd(10))+'-'+String(rnd(10)))});
+    later(14*120,()=>{tone(note(2),.12,'square',.14);tone(note(0),.3,'square',.14,0,.14)});
+  },2200)},
+  /* Schalter 1+3: Blaulicht */
+  siren(){runEvent(()=>{
+    for(let k=0;k<8;k++)later(k*260,()=>{const a=k%2===0;showLamps([a,!a,a,!a]);tone(note(a?9:7),.25,'triangle',.25)});
+    segText('110');
+  },2300)},
+  /* Schalter 2+4: Disco */
+  disco(){runEvent(()=>{
+    segText('HI ');const bass=[0,0,3,2];
+    for(let k=0;k<16;k++)later(k*150,()=>{
+      if(k%4===0){tone(150,.18,'sine',.6,45);tone(note(-5+bass[k/4]),.28,'square',.08)}
+      if(k%2===1)noise(.03,.25,8000);
+      flashKey(rnd(9),130);flashKey(rnd(9),130);showLamps(lamps.map((_,i)=>i===(k%4)||i===((k+2)%4)));
+    });
+  },2600)},
+  /* Drehregler im roten Bereich: Überdruck */
+  pressure(){runEvent(()=>{
+    segText('Hot');shake(false);
+    for(let k=0;k<7;k++)later(k*200,()=>{tone(note(12),.12,'square',.14);showLamps(lamps.map(()=>k%2===0));setNeedle(knobAng/135*120+(Math.random()*10-5))});
+    later(7*200,()=>sweep(.8,3000,600,.3));
+  },2000)},
+  /* Zähler bei 25, 50 …: Jubel */
+  cheer(){runEvent(()=>{
+    segText('YAY');confetti(180);
+    [5,7,9,10].forEach((n,k)=>tone(note(n),.18,'triangle',.25,0,k*.13));tone(note(12),.6,'triangle',.3,0,.55);
+    for(let b=0;b<8;b++)later(b*120,()=>showLamps(lamps.map(()=>b%2===0)));
+  },2000)}
+};
+const PATTERNS={'1111':'chase','1001':'rocket','0110':'robot','1010':'siren','0101':'disco'};
+let patT=0;
 document.querySelectorAll('.tog').forEach(t=>press(t,()=>{
   const i=+t.dataset.i;sw[i]=!sw[i];t.classList.toggle('on',sw[i]);
   noise(.025,.6,3200);tone(note(sw[i]?7+i:2+i),.14,'square',.07);
-  if(!party)showLamps();
-  if(sw.every(Boolean)&&!party)setTimeout(()=>chase(3),160);
+  if(!fx)showLamps();
+  clearTimeout(patT);
+  const ev=PATTERNS[sw.map(Number).join('')];
+  if(ev)patT=later(450,()=>EVENTS[ev]());
 }));
 
 /* ---------- Tacho & Drehregler ---------- */
+let knobAng=-135;
+const setNeedle=deg=>{const n=$('#needle');if(n)n.style.transform=`rotate(${deg}deg)`};
+const renderNeedle=()=>setNeedle(knobAng/135*120);
 {
   const cx=100,cy=108,R=84,P=(a,r)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)].map(n=>n.toFixed(1));
   let s=`<rect x="4" y="4" width="192" height="142" rx="18" fill="#fbf6ea" stroke="#b5a98e" stroke-width="4"/>`;
@@ -265,14 +360,16 @@ document.querySelectorAll('.tog').forEach(t=>press(t,()=>{
   $('#gauge').innerHTML=s;
 }
 {
-  const knob=$('#knob'),needle=$('#needle');let ang=-135,last=0,lastStep=0;
+  const knob=$('#knob');let last=0,lastStep=0,armed=true;
   const center=()=>{const r=knob.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
   const angOf=e=>{const[x,y]=center();return Math.atan2(e.clientX-x,y-e.clientY)*180/Math.PI};
-  const render=()=>{knob.style.transform=`rotate(${ang}deg)`;needle.style.transform=`rotate(${ang/135*120}deg)`};
+  const render=()=>{knob.style.transform=`rotate(${knobAng}deg)`;if(!fx)renderNeedle()};
   drag(knob,e=>{last=angOf(e);buzz()},e=>{
     const a=angOf(e);let d=a-last;if(d>180)d-=360;if(d<-180)d+=360;last=a;
-    ang=clamp(ang+d,-135,135);render();
-    const st=Math.round((ang+135)/270*12);
+    knobAng=clamp(knobAng+d,-135,135);render();
+    if(knobAng>100&&armed){armed=false;EVENTS.pressure()}
+    if(knobAng<70)armed=true;
+    const st=Math.round((knobAng+135)/270*12);
     if(st!==lastStep){lastStep=st;noise(.012,.35,4000);tone(note(st),.13,wave,.2)}
   });
   render();
@@ -304,10 +401,11 @@ document.querySelectorAll('.wb').forEach(b=>press(b,()=>{
 
 /* ---------- Zähler & großer Knopf ---------- */
 const SEG={a:[12,4,36,10],b:[46,12,10,36],c:[46,54,10,36],d:[12,86,36,10],e:[4,54,10,36],f:[4,12,10,36],g:[12,45,36,10]};
-const DIG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+const DIG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg',' ':'','-':'g',G:'acdef',o:'cdeg',H:'bcefg',I:'bc',t:'defg',Y:'bcdfg',A:'abcefg'};
 let count=0;
-const showCount=()=>{$('#seg').innerHTML=String(count).padStart(3,'0').split('').map(ch=>`<svg viewBox="0 0 60 100">${Object.entries(SEG).map(([k,r])=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="4"${DIG[ch].includes(k)?' class="on"':''}/>`).join('')}</svg>`).join('')};
-const bump=()=>{count=(count+1)%1000;showCount()};
+const segText=str=>{$('#seg').innerHTML=str.split('').map(ch=>`<svg viewBox="0 0 60 100">${Object.entries(SEG).map(([k,r])=>`<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="4"${(DIG[ch]||'').includes(k)?' class="on"':''}/>`).join('')}</svg>`).join('')};
+const showCount=()=>segText(String(count).padStart(3,'0'));
+const bump=()=>{count=(count+1)%1000;if(count%25===0&&!fx){showCount();later(150,()=>EVENTS.cheer())}else if(!fx)showCount()};
 showCount();
 press($('#big'),()=>{tone(560,.2,'sine',.55,110);noise(.03,.4,900);bump()});
 
@@ -318,7 +416,7 @@ press($('#big'),()=>{tone(560,.2,'sine',.55,110);noise(.03,.4,900);bump()});
   drag(lv,e=>{cancelAnimationFrame(anim);y0=e.clientY-p*arm.offsetHeight*1.8;fired=false;buzz()},e=>{
     p=clamp((e.clientY-y0)/(arm.offsetHeight*1.8),0,1);set();
     const r=Math.floor(p*7);if(r!==lastR){if(r>lastR)noise(.018,.5,1400);lastR=r}
-    if(p>.96&&!fired){fired=true;buzz();bump();[0,2,4,7].forEach((j,k)=>tone(note(10+j),.35,'sine',.3,0,k*.07));if(!party)chase(2)}
+    if(p>.96&&!fired){fired=true;buzz();bump();[0,2,4,7].forEach((j,k)=>tone(note(10+j),.35,'sine',.3,0,k*.07));later(400,()=>EVENTS.chase(2))}
   },()=>{
     const back=()=>{p*=.78;if(p<.01)p=0;set();lastR=Math.floor(p*7);if(p>0)anim=requestAnimationFrame(back);else tone(note(0),.08,'square',.05)};back();
   });
