@@ -190,6 +190,7 @@ table.cl td.sec{font-family:Fredoka;font-weight:600;font-size:16px;color:var(--b
       <span class="chip">Mützen<b id="hatCount">0</b>/7</span>
       <span class="chip" id="rankChip">Tellerwäscher</span>
       <button class="hbtn" id="homeBtn" hidden>🏠 Küche</button>
+      <button class="hbtn" id="fsBtn" hidden aria-pressed="false">⛶ Vollbild</button>
       <a class="hbtn" href="index.html">← Kinder-Startseite</a>
     </div>
   </div>
@@ -611,6 +612,18 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hi
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=true});
 $('#homeBtn').onclick=()=>{if(G&&G.k>0&&G.k<G.tasks.length)ask('Station verlassen?','Deine Antworten in dieser Runde gehen verloren.','Ja, zur Küche',home);else home()};
 $('#logo').innerHTML=HAT(true).replace('class="hat"','class="logo"');
+/* Vollbild (Fullscreen API, mit webkit-Präfix für ältere iPads) */
+(function(){
+  const d=document,el=d.documentElement,b=$('#fsBtn');
+  const req=el.requestFullscreen||el.webkitRequestFullscreen;
+  const exit=d.exitFullscreen||d.webkitExitFullscreen;
+  const cur=()=>d.fullscreenElement||d.webkitFullscreenElement;
+  if(!req||!exit)return; // z. B. iPhone: kein Vollbild für Webseiten
+  b.hidden=false;
+  const upd=()=>{const on=!!cur();b.textContent=on?'✕ Vollbild beenden':'⛶ Vollbild';b.setAttribute('aria-pressed',String(on))};
+  b.onclick=()=>{try{const r=cur()?exit.call(d):req.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+  d.addEventListener('fullscreenchange',upd);d.addEventListener('webkitfullscreenchange',upd);upd();
+})();
 home();
 </script>
 </body>
