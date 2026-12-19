@@ -1,0 +1,153 @@
+/* Schriften liegen im Repo (keine Verbindung zu Google Fonts nötig). Lizenz: SIL OFL, siehe assets/fonts. */
+@font-face { font-family: 'Alegreya'; font-weight: 500; font-display: swap; src: url('../assets/fonts/alegreya-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya'; font-weight: 700; font-display: swap; src: url('../assets/fonts/alegreya-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Alegreya'; font-weight: 500; font-style: italic; font-display: swap; src: url('../assets/fonts/alegreya-latin-500-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Berkshire Swash'; font-weight: 400; font-display: swap; src: url('../assets/fonts/berkshire-swash-latin-400-normal.woff2') format('woff2'); }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #05081a; overflow: hidden; }
+body { font-family: 'Alegreya', Georgia, serif; font-weight: 500; color: #fff7e6; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+button { font-family: inherit; cursor: pointer; }
+
+/* Die Bühne hat feste Maße (Bildpixel) und wird per JS skaliert. */
+#stage { position: absolute; left: 50%; top: 50%; width: 1672px; height: 941px; transform-origin: 50% 50%; transform: translate(-50%, -50%); overflow: hidden; background: #000; }
+#scene, #layer { position: absolute; inset: 0; }
+#scene .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#layer { pointer-events: none; z-index: 10; }
+#layer > * { pointer-events: auto; }
+
+.hs { position: absolute; cursor: pointer; }
+.hs.exit { cursor: e-resize; }
+.debug .hs { outline: 3px dashed rgba(255, 255, 0, .7); background: rgba(255, 255, 0, .08); }
+
+.sprite { position: absolute; z-index: 2; transform: translate(-50%, -100%); cursor: pointer; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); transition: opacity .4s; }
+.sprite.top { transform: translate(-50%, 0); }
+.sprite img { display: block; width: 100%; height: auto; pointer-events: none; }
+.sprite.fixh img { height: 100%; width: auto; }
+.sprite.ph { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px dashed rgba(255, 240, 200, .7); border-radius: 18px; background: rgba(30, 20, 10, .45); }
+.sprite.ph span { font-size: 56px; line-height: 1; }
+.sprite.ph small { font: 600 15px/1.1 system-ui, sans-serif; color: #fde9b5; margin-top: 4px; text-align: center; }
+.sprite.wobble { animation: wobble .5s ease-in-out 2; }
+@keyframes wobble { 0%,100% { transform: translate(-50%, -100%) rotate(0); } 25% { transform: translate(-50%, -100%) rotate(-6deg); } 75% { transform: translate(-50%, -100%) rotate(6deg); } }
+.sprite.pop { animation: pop .6s ease-out; }
+@keyframes pop { 0% { transform: translate(-50%, -100%) scale(.4); } 70% { transform: translate(-50%, -100%) scale(1.15); } 100% { transform: translate(-50%, -100%) scale(1); } }
+.sprite.run { animation: run 1.3s ease-in forwards; }
+@keyframes run { to { transform: translate(-50%, -100%) translateX(-760px); opacity: 0; } }
+#scene .sprite.stern.dizzy { animation: dizzy 1.6s cubic-bezier(.3,.1,.3,1); }
+@keyframes dizzy { 0% { transform: translate(-50%, -100%) rotate(0); } 70% { transform: translate(-50%, -100%) rotate(1000deg); } 85% { transform: translate(-50%, -100%) rotate(1060deg); } 100% { transform: translate(-50%, -100%) rotate(1080deg); } }
+.endcard p.extra { font-size: 36px; color: #ffe4a3; margin-top: 18px; }
+.stern { animation: float 3.5s ease-in-out infinite; }
+@keyframes float { 50% { transform: translate(-50%, -103%) rotate(2deg); } }
+
+#dark { position: absolute; z-index: 4; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+#snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; z-index: 12; }
+/* Ebenen: Hintergrund/Klickflächen 0 · Schnee & Flammen 1 · Figuren/Gegenstände 2 · Feuerschein 3 · Dunkelheit 4 · Overlays 10+ */
+/* Kaminfeuer: Flammen in der Öffnung (Bogen oben, unten weich ausgeblendet, damit die Holzscheite sichtbar bleiben) */
+#flames { position: absolute; z-index: 1; left: 68px; top: 440px; width: 170px; height: 190px; pointer-events: none; display: none;
+  border-radius: 85px 85px 0 0 / 80px 80px 0 0;
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 22%); mask-image: linear-gradient(to top, transparent 0, #000 22%); }
+#fireglow { position: absolute; z-index: 3; left: -350px; top: 170px; width: 1000px; height: 760px; pointer-events: none; display: none;
+  background: radial-gradient(closest-side, rgba(255, 150, 50, .32), rgba(255, 120, 30, .12) 55%, rgba(255, 110, 20, 0));
+  mix-blend-mode: screen; }
+
+/* Kamin im Wohnzimmer, gesehen durch die Flurtür: gleiche Flammen, kleiner (Seitenverhältnis 170:190) */
+#flames2 { position: absolute; z-index: 1; left: 65px; top: 405px; width: 82px; height: 92px; pointer-events: none; display: none;
+  border-radius: 41px 41px 0 0 / 38px 38px 0 0;
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 22%); mask-image: linear-gradient(to top, transparent 0, #000 22%); }
+#fireglow2 { position: absolute; z-index: 3; left: -224px; top: 190px; width: 660px; height: 560px; pointer-events: none; display: none;
+  background: radial-gradient(closest-side, rgba(255, 150, 50, .26), rgba(255, 120, 30, .08) 60%, rgba(255, 110, 20, 0));
+  mix-blend-mode: screen; }
+
+/* Schnee nur in den Scheiben, nicht auf Fensterkreuz und Vorhängen: Maske aus dem Hintergrundbild */
+#winsnow { position: absolute; z-index: 1; left: 702px; top: 118px; width: 288px; height: 296px; pointer-events: none; display: none; opacity: .85;
+  -webkit-mask-image: url('../assets/img/bg/fenster_maske.png'); mask-image: url('../assets/img/bg/fenster_maske.png');
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+
+/* Hover-Beschriftung */
+#label { position: absolute; z-index: 50; padding: 6px 16px; font-size: 30px; font-weight: 700; color: #fff; text-shadow: 0 2px 4px #000, 0 0 12px #000; pointer-events: none; transform: translate(-50%, -130%); white-space: nowrap; display: none; }
+
+/* Sprechtext */
+#say { position: absolute; left: 50%; top: 26px; transform: translateX(-50%); max-width: 1250px; min-width: 500px; padding: 22px 34px; border-radius: 22px; background: rgba(12, 10, 28, .86); border: 3px solid rgba(255, 214, 140, .5); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-size: 38px; line-height: 1.28; display: none; z-index: 30; }
+#say b { display: block; font-size: 28px; letter-spacing: .04em; margin-bottom: 4px; }
+#say.funkel b { color: #ffd45e; }
+#say.nk b { color: #ff8a7a; }
+#say.me { font-style: italic; }
+#say.me b { display: none; }
+
+/* Sprechblasen an Funkel und am Nussknacker */
+#say.bubble { transform: none; min-width: 0; max-width: 880px; border-radius: 34px; background: #fffaf0; color: #2a1a0c; border: 4px solid #e0b264; }
+#say.bubble::before { content: ''; position: absolute; left: -34px; top: 34px; border: 18px solid transparent; border-right: 22px solid #e0b264; }
+#say.bubble::after { content: ''; position: absolute; left: -24px; top: 37px; border: 15px solid transparent; border-right: 18px solid #fffaf0; }
+#say.funkel-pos { left: 590px; top: 40px; max-width: 700px; }
+#say.nk-pos { left: 265px; top: 150px; }
+#say.bubble.funkel b { color: #b07a00; }
+#say.bubble.nk b { color: #b3261e; }
+
+/* Verb-Menü */
+#menu { position: absolute; display: none; z-index: 40; min-width: 300px; padding: 12px; border-radius: 22px; background: rgba(28, 18, 10, .94); border: 3px solid #d9a55b; box-shadow: 0 12px 30px rgba(0, 0, 0, .6); }
+#menu h4 { margin: 2px 8px 10px; font-size: 30px; color: #ffd98f; }
+#menu button { display: block; width: 100%; margin: 6px 0; padding: 14px 20px; font-size: 34px; font-weight: 700; text-align: left; color: #fff3dc; background: rgba(255, 255, 255, .07); border: 0; border-radius: 14px; }
+#menu button:active, #menu button:hover { background: rgba(255, 200, 110, .3); }
+
+/* Dialog-Auswahl */
+#choices { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: 1300px; display: none; z-index: 45; padding: 14px; border-radius: 22px; background: rgba(12, 10, 28, .94); border: 3px solid rgba(255, 214, 140, .5); }
+#choices button { display: block; width: 100%; margin: 6px 0; padding: 14px 22px; text-align: left; font-size: 34px; color: #ffe7b0; background: transparent; border: 0; border-radius: 12px; }
+#choices button::before { content: '▸ '; color: #d9a55b; }
+#choices button:hover, #choices button:active { background: rgba(255, 200, 110, .18); color: #fff; }
+
+/* HUD */
+#hud { position: absolute; right: 22px; top: 22px; display: flex; gap: 14px; z-index: 35; }
+#hud button { width: 92px; height: 92px; border-radius: 50%; border: 3px solid rgba(255, 214, 140, .6); background: rgba(12, 10, 28, .7); font-size: 42px; padding: 0; display: grid; place-items: center; }
+#hud button img { width: 80%; }
+#hud button.off { opacity: .45; position: relative; }
+#hud button.off::after { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 5px; background: #ff7a6b; transform: rotate(-45deg); border-radius: 3px; }
+#btnHint { animation: glow 2.5s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: 0 0 26px rgba(255, 210, 90, .8); } }
+#btnBack { position: absolute; left: 22px; top: 22px; z-index: 35; padding: 16px 28px; font-size: 34px; font-weight: 700; color: #fff3dc; background: rgba(12, 10, 28, .8); border: 3px solid rgba(255, 214, 140, .6); border-radius: 50px; display: none; }
+
+/* Inventar */
+#inv { position: absolute; left: 0; right: 0; bottom: 0; height: 128px; display: flex; align-items: center; gap: 18px; padding: 0 24px; background: linear-gradient(to top, rgba(20, 10, 4, .92), rgba(20, 10, 4, .6)); border-top: 3px solid rgba(217, 165, 91, .6); z-index: 20; }
+#invItems { display: flex; gap: 14px; flex: 1; height: 100%; align-items: center; }
+#invItems:empty::before { content: 'Inventar: noch leer'; font-size: 28px; opacity: .5; font-style: italic; }
+.item { width: 104px; height: 104px; border-radius: 18px; background: rgba(255, 240, 210, .1); border: 3px solid rgba(255, 220, 160, .25); display: grid; place-items: center; cursor: pointer; position: relative; }
+.item img { max-width: 86%; max-height: 86%; pointer-events: none; }
+.item .ph { font-size: 52px; }
+.item.sel { border-color: #ffd45e; background: rgba(255, 212, 94, .3); box-shadow: 0 0 18px rgba(255, 212, 94, .7); }
+.item.new { animation: newitem .8s ease-out; }
+@keyframes newitem { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+#invActions { display: none; gap: 10px; }
+#invActions.on { display: flex; }
+#invActions button { padding: 14px 22px; font-size: 30px; font-weight: 700; color: #fff3dc; background: rgba(255, 255, 255, .1); border: 2px solid rgba(255, 220, 160, .4); border-radius: 14px; }
+.hide-ui #inv, .hide-ui #hud, .hide-ui #btnBack { display: none !important; }
+
+/* Overlays (Titel, Video, Ende) */
+.full { position: absolute; inset: 0; }
+.full img, .full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.fade { animation: fadein 1.2s ease forwards; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.title { position: absolute; left: 0; right: 0; top: 60px; text-align: center; font-family: 'Berkshire Swash', 'Alegreya', serif; font-size: 150px; color: #ffe4a3; text-shadow: 0 6px 20px rgba(0, 0, 0, .7), 0 0 40px rgba(255, 190, 90, .5); }
+.subtitle { position: absolute; left: 0; right: 0; top: 245px; text-align: center; font-size: 42px; color: #f5e8d0; text-shadow: 0 2px 10px #000; }
+.tonhinweis { position: absolute; left: 0; right: 0; bottom: 215px; text-align: center; font-style: italic; font-size: 38px; color: #ffe4a3; text-shadow: 0 2px 10px #000, 0 0 18px rgba(0, 0, 0, .8); }
+.tonhinweis span { font-style: normal; color: #e0b264; margin: 0 14px; }
+.startbtn { position: absolute; left: 50%; bottom: 90px; transform: translateX(-50%); padding: 26px 70px; font-size: 52px; font-weight: 700; color: #3a1d06; background: linear-gradient(#ffe08a, #e9a93b); border: 4px solid #fff1c4; border-radius: 80px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 40px rgba(255, 200, 90, .5); }
+.startbtn:active { transform: translateX(-50%) scale(.97); }
+.newbtn { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); padding: 10px 30px; font-size: 30px; color: #f5e8d0; background: rgba(12, 10, 28, .55); border: 2px solid rgba(255, 214, 140, .5); border-radius: 40px; z-index: 2; }
+.newbtn ~ .loading { display: none; }
+.loading { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); font-size: 26px; opacity: .8; }
+.kb-in { animation: kbin 5s ease-in forwards; transform-origin: 55% 58%; }
+@keyframes kbin { to { transform: scale(2.6); } }
+.kb-out { animation: kbout 9s ease-out forwards; transform-origin: 55% 58%; }
+@keyframes kbout { from { transform: scale(2.2); } to { transform: scale(1); } }
+.endcard { position: absolute; left: 0; right: 0; top: 70px; text-align: center; opacity: 0; transition: opacity 2s; }
+.endcard.on { opacity: 1; }
+.endcard h1 { margin: 0; font-family: 'Berkshire Swash', serif; font-weight: 400; font-size: 118px; color: #ffe4a3; text-shadow: 0 6px 24px rgba(0, 0, 0, .8), 0 0 40px rgba(255, 190, 90, .6); }
+.endcard p { margin: 10px 0 0; font-size: 52px; color: #fff; text-shadow: 0 2px 12px #000; }
+
+/* Lichter am Baum (falls kein Finale-Bild vorhanden) */
+.treeglow { position: absolute; left: 300px; top: 70px; width: 360px; height: 600px; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(255, 200, 90, .45), rgba(255, 170, 60, 0) 65%); mix-blend-mode: screen; animation: fadein 1.5s; }
+.bulb { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; pointer-events: none; animation: twinkle 1.6s ease-in-out infinite alternate; }
+@keyframes twinkle { from { opacity: .35; transform: scale(.7); } to { opacity: 1; transform: scale(1.2); } }
+
+#rotate { position: fixed; inset: 0; display: none; place-items: center; text-align: center; background: #0b1230; font-size: 64px; z-index: 99; }
+#rotate p { font-size: 22px; }
+@media (orientation: portrait) and (max-width: 900px) { #rotate { display: grid; } }

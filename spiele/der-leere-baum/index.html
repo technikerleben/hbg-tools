@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <script>/* Ohne Schrägstrich am Ende fänden relative Pfade die Dateien nicht */ if (!location.pathname.endsWith('/') && !location.pathname.endsWith('.html')) location.replace(location.pathname + '/' + location.search);</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1230">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Der leere Baum</title>
+  <meta name="description" content="Ein kleines Weihnachtsabenteuer zum Durchklicken. Hilf Funkel, den Christbaumschmuck zu finden!">
+  <!-- Vorschau beim Teilen (WhatsApp, Signal, Mail) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Der leere Baum">
+  <meta property="og:description" content="Ein kleines Weihnachtsabenteuer zum Durchklicken. Hilf Funkel, den Christbaumschmuck zu finden!">
+  <meta property="og:image" content="https://der-leere-baum.vercel.app/assets/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://der-leere-baum.vercel.app/">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/img/figuren/stern_normal.webp">
+  <link rel="preload" href="assets/fonts/alegreya-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    { "imports": { "three": "./js/vendor/three.module.min.js" } }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <div id="scene"></div>
+    <canvas id="winsnow"></canvas>
+    <canvas id="flames"></canvas>
+    <div id="fireglow"></div>
+    <canvas id="flames2"></canvas>
+    <div id="fireglow2"></div>
+    <canvas id="dark" width="1672" height="941"></canvas>
+    <div id="layer"></div>
+    <canvas id="snow"></canvas>
+
+    <div id="label"></div>
+    <div id="say" role="status" aria-live="polite"><b></b><span></span></div>
+    <div id="menu"></div>
+    <div id="choices"></div>
+
+    <div id="hud">
+      <button id="btnHint" title="Tipp von Funkel" aria-label="Tipp von Funkel"><img src="assets/img/figuren/stern_normal.webp" alt="Tipp"></button>
+      <button id="btnMusic" title="Musik an/aus" aria-label="Musik an oder aus" aria-pressed="true">🎵</button>
+      <button id="btnSound" title="Geräusche an/aus" aria-label="Geräusche an oder aus" aria-pressed="true">🔊</button>
+      <button id="btnVoice" title="Stimmen an/aus" aria-label="Stimmen an oder aus" aria-pressed="true">🗣️</button>
+    </div>
+    <button id="btnBack">◀ Zurück</button>
+
+    <div id="inv">
+      <div id="invItems"></div>
+      <div id="invActions">
+        <button data-a="look">Ansehen</button>
+        <button data-a="use">Benutzen</button>
+        <button data-a="drop">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotate"><div>📱↻<p>Bitte das Handy quer halten.</p></div></div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
