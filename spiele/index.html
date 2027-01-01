@@ -122,8 +122,8 @@
     .knopf .icon{background:#fde6e1}
     .baum{border-color:#e3c27a}
     .baum .icon{background:#fff4d6}
-    .floete{border-color:#86cfc6}
-    .floete .icon{background:#dbf6ed}
+    .musik{border-color:#86cfc6}
+    .musik .icon{background:#dbf6ed}
     .garten{border-color:#a8d5a2}
     .garten .icon{background:#e8f5e4}
 
@@ -407,11 +407,11 @@
           <p>Säe, gieße und ernte in deinem eigenen Garten.</p>
         </div>
       </a>
-      <a class="card floete" href="/spiele/blockfloete.html">
+      <a class="card musik" href="/spiele/musikfreunde.html" data-eltern-id="/spiele/blockfloete.html">
         <div class="icon" aria-hidden="true">🎵</div>
         <div>
-          <h2>Flötenfreunde</h2>
-          <p>Spiel mit Hase, Affe und Gans auf deiner Blockflöte.</p>
+          <h2>Musikfreunde</h2>
+          <p>Spiel mit den Tieren Blockflöte oder Klavier.</p>
         </div>
       </a>
     </section>
@@ -453,7 +453,7 @@
     function speichern(){
       try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
     }
-    function idVon(card){ return card.getAttribute('href'); }
+    function idVon(card){ return card.getAttribute('data-eltern-id') || card.getAttribute('href'); }
 
     function anzeigen(){
       cards.forEach(function(c){
