@@ -220,6 +220,25 @@ dialog .item{width:100%;justify-content:flex-start;margin-top:8px;text-align:lef
  #piano h1{font-size:26px}
  #steps{font-size:13px}
 }
+@media(min-width:701px) and (min-height:741px) and (max-height:1000px){
+ #book:has(#piano:not([hidden])){padding:10px 0;gap:14px}
+ #piano{gap:clamp(7px,1.3vh,12px);padding:14px 3%}
+ #piano #keyboard{height:28vh}
+ #piano .key .pic{width:min(94%,8.8vh)}
+ #piano h1{font-size:clamp(28px,3vw,37px)}
+ #piano p{font-size:clamp(17px,2vw,21px)}
+ #piano .beat .pic{width:min(100%,6.5vh)}
+}
+@media(min-width:701px) and (max-height:650px){
+ #book:has(#piano:not([hidden])){gap:8px;padding:5px 0}
+ #piano{gap:5px;padding:6px 2%}
+ #piano #keyboard{height:26vh;min-height:138px}
+ #piano .key .pic{width:min(90%,7.3vh)}
+ #piano .beat .pic{width:5.7vh}
+ #piano .beat{font-size:13px}
+ #book:has(#piano:not([hidden])) footer{padding:1px 0}
+ #book:has(#piano:not([hidden])) #next{padding:8px 18px;font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -721,8 +740,7 @@ function openMode(next,index=0){
 function go(i){openMode('flute',i)}
 function musicInfo(help){
  if(mode==='flute'){panel(help);return}
- silence();
- if(mode==='piano')resetPiano();
+ if(busy||waiting)resetPiano();else silence();
  const body=$('body');body.replaceChildren();
  $('panelTitle').textContent=help?'Für Große':'Klavier · Schritte';
  if(help){
